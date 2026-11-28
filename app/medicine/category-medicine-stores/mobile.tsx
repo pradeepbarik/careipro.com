@@ -7,6 +7,7 @@ import { medicineStoreListLink } from "@/lib/helper/link";
 import StoreCategories, { categoryHeading } from "../store-list/store-categories";
 import StoreResults from "../store-list/store-results";
 import MarketSuggestion from "../store-list/market-suggestion";
+import WideAd from "@/app/components/mobile/ads-container/wide-ad";
 
 type TProps = { data: TStoreListResponse, state: string, city: string, town: string, catId: number };
 
@@ -27,6 +28,9 @@ const CategoryWiseStoreListMobile = ({ data, state, city, town, catId }: TProps)
     return (
         <div className="min-h-screen bg-gray-50">
             <Header template='SUBPAGE' heading={`${heading} in ${marketName}`} />
+             <div className="px-2">
+                <WideAd page_type="medicine_store_list" category_ids={catId.toString()} city={city} limit={1} showPlaceholder={false} ad_selection="random" />
+            </div>
             <StoreCategories categories={data.categories} state={state} city={city} market={market}
                 activeId={catId} title="Browse Categories" />
 
