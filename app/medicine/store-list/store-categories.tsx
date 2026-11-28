@@ -5,8 +5,9 @@ import { MdFace } from "react-icons/md";
 import { capitalizeEachWordFirstLetter } from "@/lib/helper/format-text";
 import { medicineStoreCategoryLink } from "@/lib/helper/link";
 import { TStoreListResponse } from "@/lib/hooks/useMedicineStore";
+import { doctorSpecialityIcon } from "@/lib/image";
 
-/* the categories have no icon saved in the db yet, so one is picked from the name */
+/* a category with no icon saved in the db gets one picked from its name */
 const ICONS: Array<[RegExp, IconType]> = [
     [/ayurved/i, GiHerbsBundle],
     [/homeo/i, GiMortar],
@@ -50,9 +51,11 @@ const StoreCategories = ({ categories, state, city, market, activeId, title = "F
                             aria-current={active ? "page" : undefined}
                             className="min-w-0 flex flex-col items-center text-center">
                             <span className={`w-14 h-14 rounded-2xl border flex items-center justify-center ${active ? "bg-primary border-primary" : "bg-primary/10 border-primary/20"}`}>
-                                <Icon className={`text-2xl ${active ? "text-white" : "text-primary"}`} />
+                                {c.icon
+                                    ? <img src={doctorSpecialityIcon(c.icon)} alt="" loading="lazy" className="w-9 h-9 object-contain" />
+                                    : <Icon aria-hidden className={`w-7 h-7 ${active ? "text-white" : "text-primary"}`} />}
                             </span>
-                            <span className={`mt-1.5 text-xs leading-tight line-clamp-2 ${active ? "font-semibold text-primary" : "font-medium text-gray-700"}`}>
+                            <span className={`mt-1.5 text-xs leading-tight line-clamp-2 ${active ? "font-semibold text-primary" : "font-medium text-gray-900"}`}>
                                 {capitalizeEachWordFirstLetter(c.name)}
                             </span>
                         </Link>

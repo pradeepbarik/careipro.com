@@ -23,7 +23,9 @@ const SearchableDoctors = ({ doctors, city, specialist_name, markets, nearbyCiti
     const [query, setQuery] = useState("");
     const [showSuggestions, setShowSuggestions] = useState(false);
     const [selectedDoctor, setSelectedDoctor] = useState<TDoctor | null>(null);
-    const [showAll, setShowAll] = useState(false);
+    // starts open, so the "More Doctors" button (shown only while !showAll) stays hidden.
+    // set back to false to bring the button back
+    const [showAll, setShowAll] = useState(true);
     const [filters, setFilters] = useState<TActiveFilters>(EMPTY_FILTERS);
     const wrapperRef = useRef<HTMLDivElement>(null);
 

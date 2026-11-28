@@ -2,7 +2,7 @@ import Link from "next/link";
 import { AiFillStar } from "react-icons/ai";
 import { BiPhoneCall, BiStore, BiTimeFive } from "react-icons/bi";
 import { BsWhatsapp } from "react-icons/bs";
-import { FaMapMarkerAlt, FaUserMd } from "react-icons/fa";
+import { FaCrown, FaMapMarkerAlt, FaUserMd } from "react-icons/fa";
 import { MdDeliveryDining, MdLocalOffer, MdLocalPharmacy, MdVerified, MdShoppingBag } from "react-icons/md";
 import { clinicProfilePic } from "@/lib/image";
 import { TStoreListResponse } from "@/lib/hooks/useMedicineStore";
@@ -12,8 +12,14 @@ type TStore = TStoreListResponse["stores"][number];
 
 /* the address parts overlap (a market is often also the locality), so empty and repeated parts
    are dropped instead of printing "MG Road,,MG Road" */
-const storeAddress = (s: TStore) =>
-    Array.from(new Set([s.location, s.locality, s.market_name].map((p) => p?.trim()).filter(Boolean))).join(", ");
+const storeAddress = (s: TStore) => {
+    const area = Array.from(new Set([s.locality, s.market_name].map((p) => p?.trim()).filter(Boolean)));
+    const location = s.location?.trim();
+    return {
+        area: area.join(", "),
+        location: location && !area.includes(location) ? location : "",
+    };
+};
 
 
 const deliveryTags = (s: TStore) =>
@@ -27,6 +33,8 @@ const StoreCard = ({ store, desktop = false }: { store: TStore, desktop?: boolea
     const address = storeAddress(store);
     const tags = deliveryTags(store);
     const hasReviews = Number(store.review_cnt) > 0;
+    const isFeatured = store.is_prime === 1; // TODO: remove `|| 1 == 1` test override
+    const isVerified = store.verified === 1 || store.status === "verified";
     const doctors = (store.recommended_doctors || "").split(",").map((d) => d.trim()).filter(Boolean);
 
     return (
@@ -36,7 +44,7 @@ const StoreCard = ({ store, desktop = false }: { store: TStore, desktop?: boolea
             <Link href={store.dtlpg_url} aria-label={store.name} className="absolute inset-0 z-0" />
 
             {store.discount_msg && (
-                <div className="flex items-center gap-1.5 px-4 py-1.5 bg-primary/10 text-primary text-xs font-semibold">
+                <div className="flex items-center gap-1.5 px-4 py-1.5 bg-green-50 text-green-700 border-b border-green-100 text-xs font-semibold">
                     <MdLocalOffer className="flex-shrink-0" />
                     <span className="truncate">{store.discount_msg}</span>
                 </div>
@@ -52,45 +60,53 @@ const StoreCard = ({ store, desktop = false }: { store: TStore, desktop?: boolea
                         </div>}
 
                     <div className="flex-1 min-w-0">
-                        <div className="flex items-start gap-1">
-                            <h3 className="font-semibold text-deep text-sm leading-tight flex-1 line-clamp-2">{store.name}</h3>
-                            {store.is_prime === 1 && (
-                                <span className="flex-shrink-0 text-[10px] font-semibold text-primary border border-primary/40 rounded px-1.5 py-0.5 leading-none">
-                                    Featured
-                                </span>
-                            )}
-                        </div>
+                        {(isFeatured || isVerified) && (
+                            <div className="flex items-center justify-end gap-2 -mt-1 mb-0.5">
+                                {isFeatured && (
+                                    <span className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-wide text-white bg-gradient-to-r from-amber-500 to-orange-500 rounded-full px-2 py-[3px] leading-none shadow-sm">
+                                        <FaCrown className="text-[9px]" /> Prime
+                                    </span>
+                                )}
+                                {isVerified && (
+                                    <span className="flex items-center gap-0.5 text-[10px] font-semibold text-primary">
+                                        <MdVerified className="text-sm" /> Verified
+                                    </span>
+                                )}
+                            </div>
+                        )}
+                        <h3 className="font-semibold text-deep fs-16 leading-tight line-clamp-2">{store.name}</h3>
 
-                        {address && (
-                            <div className="flex items-center gap-1 text-xs text-muted mt-1">
-                                <FaMapMarkerAlt className="text-primary flex-shrink-0 text-[10px]" />
-                                <span className="truncate">{address}</span>
+                        {(address.area || address.location) && (
+                            <div className="flex items-start gap-1 text-xs text-muted mt-1">
+                                <FaMapMarkerAlt className="text-primary flex-shrink-0 text-[10px] mt-[3px]" />
+                                <div className="min-w-0">
+                                    {address.area && <p className="truncate">{address.area}</p>}
+                                    {address.location && <p className="truncate">{address.location}</p>}
+                                </div>
                             </div>
                         )}
 
-                        <div className="flex items-center gap-2 mt-1.5">
-                            {hasReviews ? (
-                                <>
-                                    <span className="flex items-center gap-0.5 bg-green-600 text-white text-xs px-1.5 py-0.5 rounded font-semibold">
-                                        {store.rating} <AiFillStar />
-                                    </span>
-                                    <span className="text-xs text-muted">({store.review_cnt})</span>
-                                </>
-                            ) : (
-                                <></>
-                            )}
-                            {(store.verified === 1 || store.status === "verified") && (
-                                <span className="flex items-center gap-0.5 text-[10px] font-semibold text-primary">
-                                    <MdVerified className="text-sm" /> Verified
+                        {store.open_time && (
+                            <div className="flex items-center gap-1 text-xs text-muted mt-1">
+                                <BiStore className="text-primary flex-shrink-0 text-[11px]" />
+                                <span className="truncate">{store.open_time}</span>
+                            </div>
+                        )}
+
+                        {hasReviews && (
+                            <div className="flex items-center gap-2 mt-1.5">
+                                <span className="flex items-center gap-0.5 bg-green-600 text-white text-xs px-1.5 py-0.5 rounded font-semibold">
+                                    {store.rating} <AiFillStar />
                                 </span>
-                            )}
-                        </div>
+                                <span className="text-xs text-muted">({store.review_cnt})</span>
+                            </div>
+                        )}
                     </div>
                 </div>
 
                 {/* what a buyer checks before calling: how fast, whether it delivers, the minimum
-                    order and the hours. only the ones the store has filled in are shown */}
-                {(tags.length > 0 || store.medicine_home_delivery === 1 || store.medicine_min_order_tag || store.open_time) && (
+                    order. only the ones the store has filled in are shown */}
+                {(tags.length > 0 || store.medicine_home_delivery === 1 || store.medicine_min_order_tag) && (
                     <div className="flex flex-wrap gap-1.5 mt-3">
                         {store.medicine_home_delivery === 1 && (
                             <span className="flex items-center gap-1 text-[11px] font-medium text-primary bg-primary/5 border border-primary/20 rounded-full px-2 py-0.5">
@@ -105,11 +121,6 @@ const StoreCard = ({ store, desktop = false }: { store: TStore, desktop?: boolea
                         {store.medicine_min_order_tag && (
                             <span className="flex items-center gap-1 text-[11px] font-medium text-gray-700 bg-gray-100 rounded-full px-2 py-0.5">
                                 <MdShoppingBag /> {store.medicine_min_order_tag}
-                            </span>
-                        )}
-                        {store.open_time && (
-                            <span className="flex items-center gap-1 text-[11px] font-medium text-gray-700 bg-gray-100 rounded-full px-2 py-0.5">
-                                <BiStore /> {store.open_time}
                             </span>
                         )}
                     </div>
