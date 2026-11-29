@@ -1,7 +1,7 @@
 import useDeviceInfo from "@/lib/hooks/useDeviceInfo"
 import { Metadata } from "next";
 import dynamic from "next/dynamic";
-import Script from "next/script";
+import JsonLd from "@/app/components/common/json-ld";
 const ForBusinessMobile = dynamic(() => import("./mobile"));
 export async function generateMetadata({ searchParams }: { searchParams: any }): Promise<Metadata> {
     return {
@@ -49,12 +49,7 @@ const ForBusiness = () => {
     if (device.type === "mobile" || 1 == 1) {
         return (
             <>
-            <Script
-                id="json-ld-software" // Unique ID for the script
-                type="application/ld+json"
-                dangerouslySetInnerHTML={{ __html: JSON.stringify(ldjson) }}
-                strategy="beforeInteractive"
-            />
+            <JsonLd id="json-ld-software" data={ldjson} />
                 <ForBusinessMobile />
             </>
         )

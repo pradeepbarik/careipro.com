@@ -1,5 +1,5 @@
 import Link from "next/link";
-import Script from "next/script";
+import JsonLd from "@/app/components/common/json-ld";
 import { BiSolidMap, BiClinic, BiTimeFive, BiBuildings, BiRupee } from "react-icons/bi";
 import { MdVerified } from "react-icons/md";
 import { TDoctor } from "@/lib/types/doctor";
@@ -140,11 +140,7 @@ const DoctorCard = ({ doctor, searchCatId }: { doctor: TDoctor, searchCatId?: st
                     </Link>
                 </div>
             </div>
-            {doctor.ldjson && (
-                <Script type="application/ld+json" id={`ldjson-doctor-card-${doctor.doctor_id}-${doctor.clinic_id}`}>
-                    {doctor.ldjson}
-                </Script>
-            )}
+            <JsonLd id={`ldjson-doctor-card-${doctor.doctor_id}-${doctor.clinic_id}`} data={doctor.ldjson} />
         </div>
     );
 };

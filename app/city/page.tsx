@@ -1,12 +1,16 @@
 import type { Metadata } from "next";
-import dynamic from 'next/dynamic'
 import useDeviceInfo from "@/lib/hooks/useDeviceInfo";
 import PageVisitLogger from "../components/client-components/page-visit-logger";
 //import { userSecreateKey } from '@/constants/storage_keys';
 //import NeedHelpBtn from '@/app/components/mobile/need-help-btn';
 import FooterMenu from '@/app/components/mobile/bottom-menu';
-const CityHomeMobile = dynamic(() => import('@/app/components/pages/home/city-home.mobile'));
-const CityHomeDesktop = dynamic(() => import('@/app/components/pages/home/city-home.desktop'));
+/* plain imports, not next/dynamic: these are async server components, and dynamic() wraps them in
+   a Suspense of its own with an empty fallback, so the html streamed the header and footer first
+   with nothing between them and the page then landed above the footer, a ~0.48 layout shift on
+   every desktop city page. imported directly they suspend to app/loading.tsx, whose full height
+   skeleton keeps the footer below the fold until the content replaces it. */
+import CityHomeMobile from '@/app/components/pages/home/city-home.mobile';
+import CityHomeDesktop from '@/app/components/pages/home/city-home.desktop';
 type TProps = {
   params: { [key: string]: string },
   searchParams: { [key: string]: string }

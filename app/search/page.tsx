@@ -1,6 +1,7 @@
 import dynamic from "next/dynamic";
 import {fetchSearchPageData} from '@/lib/hooks/useSearch';
 import PageVisitLogger from "../components/client-components/page-visit-logger";
+import { fetchAdsServer } from "@/lib/services/ads-server";
 const SearchBox = dynamic(() => import("./mobile"));
 export const metadata = {
     title: "Find Doctor, Clinic, Medicine store, caretakers, physiotherapy center, spa & massage center  - Careipro",
@@ -24,9 +25,13 @@ export const metadata = {
     }
 };
 const SearchPage = async ({ searchParams }: { searchParams: { city: string, state: string, q?: string } }) => {
-   const data = await fetchSearchPageData(searchParams.state, searchParams.city);
+   const [data, bottomAds] = await Promise.all([
+        fetchSearchPageData(searchParams.state, searchParams.city),
+        //picked here so the ad slot is in the html at its final size
+        fetchAdsServer({ page_type: "doctor_list", city: searchParams.city, asp_ratio: "2:1", limit: 1, ad_selection: "random" })
+    ]);
     return <>
-        <SearchBox state={searchParams.state} city={searchParams.city} q={searchParams.q} data={data} />
+        <SearchBox state={searchParams.state} city={searchParams.city} q={searchParams.q} data={data} bottomAds={bottomAds} />
         <PageVisitLogger data={{
             page_type: "other",
             page_name: "search_page",

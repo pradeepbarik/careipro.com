@@ -1,5 +1,5 @@
 import dynamic from 'next/dynamic';
-import Script from 'next/script';
+import JsonLd from '@/app/components/common/json-ld';
 import { permanentRedirect } from 'next/navigation';
 import type { Metadata } from "next";
 import useDeviceInfo from "@/lib/hooks/useDeviceInfo";
@@ -93,12 +93,9 @@ const DoctorDetail = async ({ searchParams }: {
 
     //the structured data and the visit log are the same either way, only the body differs
     return (<>
-            <Script
-                key="json-ld-site-detail"
+            <JsonLd
                 id="json-ld-site-detail"
-                type="application/ld+json"
-                dangerouslySetInnerHTML={{
-                    __html: JSON.stringify({
+                data={{
                         "@context": "https://schema.org",
                         "@type": "WebPage",
                         "@id": `https://careipro.com/${searchParams.state.toLowerCase().replace(" ", "-")}/${searchParams.city.toLowerCase().replace(" ", "-")}/best-doctors`,
@@ -111,15 +108,9 @@ const DoctorDetail = async ({ searchParams }: {
                             "name": "Careipro",
                             "url": "https://careipro.com/",
                         },
-                    })
                 }}
             />
-            <Script
-                key={`json-ld-doctor-${searchParams.doctor_id}-${searchParams.clinic_id}`}
-                id="json-ld-doctor-detail"
-                type="application/ld+json"
-                dangerouslySetInnerHTML={{ __html: data.data.seo_dt.ldjson }}
-            />
+            <JsonLd id="json-ld-doctor-detail" data={data.data.seo_dt.ldjson} />
             {device.type === "mobile"
                 ? <DoctorDetailMobile data={data.data} searchParams={searchParams} availableData={availableData} cookies={cookies} />
                 : <DoctorDetailDesktop data={data.data} searchParams={searchParams} availableData={availableData} cookies={cookies} />}

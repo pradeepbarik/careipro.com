@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
-import dynamic from 'next/dynamic'
 import useDeviceInfo from "@/lib/hooks/useDeviceInfo";
 import PageVisitLogger from "../components/client-components/page-visit-logger";
-const PhysiotherapyMobile = dynamic(() => import('./mobile/index'));
-const PhysiotherapyDesktop = dynamic(() => import('./desktop/index'));
+//plain imports so the async page suspends to app/loading.tsx, see app/city/page.tsx for why
+import PhysiotherapyMobile from './mobile/index';
+import PhysiotherapyDesktop from './desktop/index';
 type TProps = {
     params: { [key: string]: string },
     searchParams: { [key: string]: string }

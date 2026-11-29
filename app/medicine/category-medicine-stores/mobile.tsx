@@ -8,14 +8,15 @@ import StoreCategories, { categoryHeading } from "../store-list/store-categories
 import StoreResults from "../store-list/store-results";
 import MarketSuggestion from "../store-list/market-suggestion";
 import WideAd from "@/app/components/mobile/ads-container/wide-ad";
+import type { TAd } from "@/lib/hooks/useAds";
 
-type TProps = { data: TStoreListResponse, state: string, city: string, town: string, catId: number };
+type TProps = { data: TStoreListResponse, state: string, city: string, town: string, catId: number, topAds: TAd[] };
 
 /**
  * One category's stores in one market. The category row on top switches to the other
  * categories, the list below it keeps the store list's cards and its area filter.
  */
-const CategoryWiseStoreListMobile = ({ data, state, city, town, catId }: TProps) => {
+const CategoryWiseStoreListMobile = ({ data, state, city, town, catId, topAds }: TProps) => {
     const market = data.market_name || town;
     const marketName = capitalizeEachWordFirstLetter(market);
     const cityName = capitalizeEachWordFirstLetter(data.city || city);
@@ -28,9 +29,10 @@ const CategoryWiseStoreListMobile = ({ data, state, city, town, catId }: TProps)
     return (
         <div className="min-h-screen bg-gray-50">
             <Header template='SUBPAGE' heading={`${heading} in ${marketName}`} />
-             <div className="px-2">
-                <WideAd page_type="medicine_store_list" category_ids={catId.toString()} city={city} limit={1} showPlaceholder={false} ad_selection="random" />
-            </div>
+            {/* picked on the server (page.tsx) so the slot is final in the html: no ad, no box */}
+            {topAds.length > 0 ? <div className="px-2">
+                <WideAd page_type="medicine_store_list" category_ids={catId.toString()} city={city} limit={1} ad_selection="random" initialAds={topAds} />
+            </div> : <></>}
             <StoreCategories categories={data.categories} state={state} city={city} market={market}
                 activeId={catId} title="Browse Categories" />
 

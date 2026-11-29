@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { BiChevronRight, BiCurrentLocation } from "react-icons/bi";
 import { TfetchDoctorsResponse, TConsultTimingsData } from "@/lib/hooks/useDoctors";
+import type { TAd } from "@/lib/hooks/useAds";
 import { capitalizeFirstLetter } from "@/lib/helper/format-text";
 import { doctorsBySpecialistPageUrl, cityPageLink } from "@/lib/helper/link";
 import CategoriesFooter from "@/app/components/mobile/footer/categories";
@@ -20,7 +21,7 @@ const SectionHeading = ({ heading }: { heading: string }) => (
     </div>
 );
 
-const DoctorListDesktop = ({ params, data, consultTimings }: { params: any, data: TfetchDoctorsResponse, consultTimings: TConsultTimingsData }) => {
+const DoctorListDesktop = ({ params, data, consultTimings, topAds }: { params: any, data: TfetchDoctorsResponse, consultTimings: TConsultTimingsData, topAds: TAd[] }) => {
     const doctors = data.doctors.map((dr) => ({
         ...dr,
         consult_dates: consultTimings[dr.service_location_id]?.consult_dates ?? []
@@ -47,8 +48,9 @@ const DoctorListDesktop = ({ params, data, consultTimings }: { params: any, data
                     }
                 ]} /> */}
 
-                {/* thin 12:1 strip, the mobile 2:1 slot ran ~620px tall at this width */}
-                <UltraWideAd page_type="doctor_list" category_ids={params.cat_id} city={params.city} ad_selection="random" />
+                {/* thin 12:1 strip, the mobile 2:1 slot ran ~620px tall at this width. picked on the
+                    server (page.tsx) so it is final in the html: no ad, no strip */}
+                <UltraWideAd page_type="doctor_list" category_ids={params.cat_id} city={params.city} ad_selection="random" initialAds={topAds} />
 
                 <LookingForDoctors state={params.state} city={params.city} cat_id={params.cat_id} variant="desktop" />
 

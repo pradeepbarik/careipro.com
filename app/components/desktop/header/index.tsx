@@ -34,7 +34,10 @@ const PageHeader = ({ state, city }: { state: string, city: string }) => {
             <div className="max-w-7xl mx-auto px-4">
                 <div className="flex items-center gap-4 h-16">
                     <Link href="/" title="Careipro home" className="shrink-0">
-                        <img src="/careipro-primary-logo.png" alt="Careipro" className="h-9 w-auto" />
+                        {/* width/height give the browser the logo's aspect ratio before it loads, otherwise
+                            it starts 0px wide and the city picker, search and buttons all jump right
+                            when it arrives, a layout shift on every desktop page */}
+                        <img src="/careipro-primary-logo.png" alt="Careipro" width={415} height={148} className="h-9 w-auto" />
                     </Link>
                     <CityDropdown state={state} city={city} />
                     <HeaderSearch state={state} city={city} />
