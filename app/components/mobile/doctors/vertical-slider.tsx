@@ -1,5 +1,5 @@
 import Link from "next/link";
-import Script from "next/script";
+import JsonLd from "@/app/components/common/json-ld";
 import { BiSolidMap, BiClinic, BiTimeFive, BiRightArrowAlt, BiBuildings } from "react-icons/bi";
 import { TDoctor } from "@/lib/types/doctor";
 import { doctorProfilePic } from '@/lib/image';
@@ -146,10 +146,7 @@ const NIsToOneDoctorsSliders = ({ data, type = 'DOCTOR', showAvaileTime, searchC
                                     </>}
                             </div>
                         </div>
-                        {doctor.ldjson && <Script type="application/ld+json" id={`ldjson-doctor-card-${doctor.doctor_id}-${doctor.clinic_id}`}>
-                            {doctor.ldjson}
-                        </Script>
-                        }
+                        <JsonLd id={`ldjson-doctor-card-${doctor.doctor_id}-${doctor.clinic_id}`} data={doctor.ldjson} />
                     </Link>
                 )
             })}

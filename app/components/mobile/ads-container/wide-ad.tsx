@@ -1,18 +1,22 @@
 'use client';
 
-import { useAds } from '@/lib/hooks/useAds';
+import { useAds, TAd, TAdPageType } from '@/lib/hooks/useAds';
 import AdMedia from './ad-media';
 
 type WideAdProps = {
-    page_type: 'home' | 'doctor_list' | 'doctor_detail' | 'clinic_list' | 'clinic_detail' | 'medicine_store_list';
+    page_type: TAdPageType;
     category_ids?: string;
     city?: string;
     limit?: number;
     showPlaceholder?: boolean; // Show placeholder when no ads available
     ad_selection?: 'random' | 'weighted'; // Ad selection strategy
+    // Ads picked on the server with fetchAdsServer(..., asp_ratio '2:1'). Pass this for a slot near
+    // the top of the page: the slot is then final in the html and never shifts the layout. An empty
+    // array renders nothing at all, with no fetch from the browser.
+    initialAds?: TAd[];
 };
 
-const WideAd = ({ page_type, category_ids, city, limit = 1, showPlaceholder = false, ad_selection = 'random' }: WideAdProps) => {
+const WideAd = ({ page_type, category_ids, city, limit = 1, showPlaceholder = false, ad_selection = 'random', initialAds }: WideAdProps) => {
     const { ads, loading, error, containerRef, handleAdClick } = useAds({
         page_type,
         category_ids,
@@ -20,7 +24,12 @@ const WideAd = ({ page_type, category_ids, city, limit = 1, showPlaceholder = fa
         limit,
         asp_ratio: '2:1', // Wide aspect ratio
         ad_selection,
+        initialAds,
     });
+
+    if (initialAds !== undefined && ads.length === 0) {
+        return null;
+    }
 
     // Always render the container div so ref gets attached
     return (

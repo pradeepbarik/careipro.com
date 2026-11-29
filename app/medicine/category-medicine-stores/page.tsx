@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import useDeviceInfo from "@/lib/hooks/useDeviceInfo";
 import { fetchStoreList } from "@/lib/hooks/useMedicineStore";
 import PageVisitLogger from "@/app/components/client-components/page-visit-logger";
+import { fetchAdsServer } from "@/lib/services/ads-server";
 import { medicineStoreCategoryLink } from "@/lib/helper/link";
 import { capitalizeEachWordFirstLetter } from "@/lib/helper/format-text";
 import { site_url } from "@/constants/site-config";
@@ -49,14 +50,20 @@ export async function generateMetadata({ searchParams }: { searchParams: Tparams
 
 const CategoryStoreListPage = async ({ searchParams }: { searchParams: Tparams }) => {
     const { device } = useDeviceInfo();
-    const { data } = await loadStores(searchParams);
+    const isMobile = device.type === 'mobile';
+    const [{ data }, topAds] = await Promise.all([
+        loadStores(searchParams),
+        //the ad at the top of the page (2:1 on mobile, the 12:1 strip on desktop), picked here so it
+        //is in the html at its final size
+        fetchAdsServer({ page_type: "medicine_store_list", category_ids: String(Number(searchParams.cat_id) || 0), city: searchParams.city, asp_ratio: isMobile ? "2:1" : "12:1", limit: 1, ad_selection: "random" })
+    ]);
     return (
             <>
-                {device.type === 'mobile'
+                {isMobile
                     ? <CategoryWiseStoreListMobile data={data} state={searchParams.state} city={searchParams.city}
-                        town={marketName(searchParams)} catId={Number(searchParams.cat_id)} />
+                        town={marketName(searchParams)} catId={Number(searchParams.cat_id)} topAds={topAds} />
                     : <StoreListDesktop data={data} state={searchParams.state} city={searchParams.city}
-                        town={marketName(searchParams)} catId={Number(searchParams.cat_id)} />}
+                        town={marketName(searchParams)} catId={Number(searchParams.cat_id)} topAds={topAds} />}
                 <PageVisitLogger data={{
                     page_type: "listing",
                     page_name: "medicine_store_category_list",

@@ -3,6 +3,7 @@ import dynamic from 'next/dynamic'
 import useDeviceInfo from "@/lib/hooks/useDeviceInfo";
 import { fetchClinicsList, fetchClinicTopDoctors } from '@/lib/hooks/useClinics';
 import PageVisitLogger from "@/app/components/client-components/page-visit-logger";
+import { fetchAdsServer } from "@/lib/services/ads-server";
 const ClinicListMobile = dynamic(() => import('./mobile'));
 const ClinicListDesktop = dynamic(() => import('./desktop'));
 export async function generateMetadata({ searchParams }: { searchParams: any }): Promise<Metadata> {
@@ -25,9 +26,14 @@ export async function generateMetadata({ searchParams }: { searchParams: any }):
 }
 const Clinics = async ({ searchParams }: { searchParams: any }) => {
     const { device } = useDeviceInfo();
-    let [clinicListData, clinicSTopDoctorsData] = await Promise.all([
+    const isMobile = device.type === "mobile";
+    let [clinicListData, clinicSTopDoctorsData, topAds] = await Promise.all([
         fetchClinicsList({ state: searchParams.state, city: searchParams.city, market_name: searchParams.market_name, cat_id: searchParams.cat_id, group_category: searchParams.group_cat }),
-        fetchClinicTopDoctors({ state: searchParams.state, city: searchParams.city, market_name: searchParams.market_name })
+        fetchClinicTopDoctors({ state: searchParams.state, city: searchParams.city, market_name: searchParams.market_name }),
+        //the wide ad at the top of the mobile page, picked here so it is in the html at its final size
+        isMobile
+            ? fetchAdsServer({ page_type: "clinic_list", category_ids: searchParams.cat_id, city: searchParams.city, asp_ratio: "2:1", limit: 1, ad_selection: "random" })
+            : Promise.resolve([])
     ])
     const visitLog = (
         <PageVisitLogger data={{
@@ -40,9 +46,9 @@ const Clinics = async ({ searchParams }: { searchParams: any }) => {
             vertical: "CLINIC"
         }} />
     );
-    if (device.type === "mobile") {
+    if (isMobile) {
         return (<>
-            <ClinicListMobile params={searchParams} data={clinicListData.data} topDoctorsData={clinicSTopDoctorsData.data} />
+            <ClinicListMobile params={searchParams} data={clinicListData.data} topDoctorsData={clinicSTopDoctorsData.data} topAds={topAds} />
             {visitLog}
         </>)
     } else {

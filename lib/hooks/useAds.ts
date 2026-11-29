@@ -4,7 +4,9 @@ import { fetchJson, httpPost } from '@/lib/services/http-client';
 import { IResponse } from '@/lib/services/http-server';
 import { useState, useEffect, useRef, useCallback } from 'react';
 
-type TAd = {
+export type TAdPageType = 'home' | 'doctor_list' | 'doctor_detail' | 'clinic_list' | 'clinic_detail' | 'medicine_store_list';
+
+export type TAd = {
     _id: string;
     media_type: 'image' | 'video';
     link: string;
@@ -25,12 +27,16 @@ type UseAdsParams = {
     enabled?: boolean; // Whether to fetch automatically
     asp_ratio?: string; // Aspect ratio like "16:9", "1:1", "9:16"
     ad_selection?: 'random' | 'weighted'; // Ad selection strategy: 'random' for fair distribution, 'weighted' for bid-based
+    // Ads already picked on the server (fetchAdsServer). When given, the hook never fetches: it
+    // only tracks impressions and clicks for these, even when the array is empty.
+    initialAds?: TAd[];
 };
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'https://careipro.com:9000/ads';
 
-export const useAds = ({ page_type, category_ids, city, limit = 5, enabled = true, asp_ratio, ad_selection = 'random' }: UseAdsParams) => {
-    const [ads, setAds] = useState<TAd[]>([]);
+export const useAds = ({ page_type, category_ids, city, limit = 5, enabled: enabledParam = true, asp_ratio, ad_selection = 'random', initialAds }: UseAdsParams) => {
+    const enabled = enabledParam && initialAds === undefined;
+    const [ads, setAds] = useState<TAd[]>(initialAds ?? []);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const containerRef = useRef<HTMLDivElement>(null);

@@ -8,6 +8,7 @@ import { cityPageLink, medicineStoreListLink } from "@/lib/helper/link";
 import StoreCategories, { categoryHeading } from "./store-categories";
 import StoreResults from "./store-results";
 import { UltraWideAd } from "@/app/components/mobile/ads-container";
+import type { TAd } from "@/lib/hooks/useAds";
 
 type TProps = {
     data: TStoreListResponse, state: string, city: string,
@@ -15,13 +16,15 @@ type TProps = {
     town: string,
     //set on the category page
     catId?: number,
+    //the 12:1 strip at the top, picked on the server (page.tsx) so it is final in the html
+    topAds: TAd[],
 };
 
 /**
  * The desktop store list, for the city page, a market page and a category page. The stores take
  * the wide column two to a row; the side column moves the visitor to another market of the city.
  */
-const StoreListDesktop = ({ data, state, city, town, catId }: TProps) => {
+const StoreListDesktop = ({ data, state, city, town, catId, topAds }: TProps) => {
     /* the city page lists the city's main market, so its categories and areas belong to that market */
     const market = town || data.market_name || data.stores[0]?.market_name || "";
     const marketName = capitalizeEachWordFirstLetter(market);
@@ -57,7 +60,7 @@ const StoreListDesktop = ({ data, state, city, town, catId }: TProps) => {
                 </nav>
 
                 {/* thin 12:1 strip like the doctor list desktop, a 2:1 ad would run very tall at this width */}
-                <UltraWideAd page_type="medicine_store_list" city={city} ad_selection="random" />
+                <UltraWideAd page_type="medicine_store_list" city={city} ad_selection="random" initialAds={topAds} />
 
                 <h1 className="text-2xl font-bold text-gray-900 leading-tight">{heading} in {place}</h1>
                 {data.stores.length > 0 ? (
