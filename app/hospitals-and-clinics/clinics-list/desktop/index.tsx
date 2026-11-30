@@ -4,6 +4,7 @@ import { BiChevronRight } from "react-icons/bi";
 import { FaUserMd } from "react-icons/fa";
 import { TClinicTopDoctor } from "@/lib/types/clinic";
 import { TfetchClinicsListResponse } from "@/lib/hooks/useClinics";
+import type { TAd } from "@/lib/hooks/useAds";
 import { capitalizeFirstLetter, formatDoctorName } from "@/lib/helper/format-text";
 import { cityPageLink } from "@/lib/helper/link";
 import { doctorProfilePic } from "@/lib/image";
@@ -15,7 +16,8 @@ import ClientHandler from "../../client-handler";
 import ClinicResults from "./clinic-results";
 
 type TTopDoctorsData = { [clinic_id: string]: { total_doctor: number, topDoctors: TClinicTopDoctor[] } };
-type TProps = { params: any, data: TfetchClinicsListResponse, topDoctorsData: TTopDoctorsData };
+//the rail's ads, picked on the server (page.tsx) so each slot is final in the html
+type TProps = { params: any, data: TfetchClinicsListResponse, topDoctorsData: TTopDoctorsData, ads: { landscape: TAd[], portrait: TAd[] } };
 
 //how many doctors the rail carries before it becomes a list of its own
 const RAIL_DOCTOR_LIMIT = 6;
@@ -36,7 +38,7 @@ const railDoctors = (topDoctorsData: TTopDoctorsData): TClinicTopDoctor[] => {
     return doctors.sort((a, b) => a.seo_rank - b.seo_rank).slice(0, RAIL_DOCTOR_LIMIT);
 };
 
-const ClinicListDesktop = ({ params, data, topDoctorsData }: TProps) => {
+const ClinicListDesktop = ({ params, data, topDoctorsData, ads }: TProps) => {
     const city = capitalizeFirstLetter(params.city || '');
     /* the admin can write a heading per category. nothing written falls back to the specialist
        name, the same rule the mobile page follows */
@@ -86,7 +88,7 @@ const ClinicListDesktop = ({ params, data, topDoctorsData }: TProps) => {
                         </div>
 
                         <aside className="min-w-0 sticky top-[104px] flex flex-col gap-4">
-                            <PortraitAd page_type="clinic_list" category_ids={params.cat_id} city={params.city} limit={1} showPlaceholder={false} ad_selection="random" />
+                            <PortraitAd page_type="clinic_list" category_ids={params.cat_id} city={params.city} limit={1} ad_selection="random" initialAds={ads.portrait} />
 
                             {doctors.length > 0 && (
                                 <div className="bg-white rounded-xl border border-gray-200 p-4">
@@ -119,7 +121,7 @@ const ClinicListDesktop = ({ params, data, topDoctorsData }: TProps) => {
                                 </div>
                             )}
 
-                            <LandscapeAd page_type="clinic_list" category_ids={params.cat_id} city={params.city} limit={1} />
+                            <LandscapeAd page_type="clinic_list" category_ids={params.cat_id} city={params.city} limit={1} initialAds={ads.landscape} />
                         </aside>
                     </div>
                 )}

@@ -14,14 +14,22 @@ export const metadata = {
         siteName: "Careipro",
         images: [
             {
-                url: "https://careipro.com/og-image.png",
+                //drawn by app/og/default. the /og-image.png this pointed at was never uploaded, so
+                //shared links had no picture
+                url: "https://careipro.com/og/default",
                 width: 1200,
                 height: 630,
                 alt: "Careipro - Find Doctor, Clinic, Medicine store, caretakers, physiotherapy center, spa & massage center"
             }
         ],
-        locale: "en_US",
+        locale: "en_IN",
         type: "website"
+    },
+    twitter: {
+        card: "summary_large_image",
+        title: "Find Doctor, Clinic, Medicine store, caretakers, physiotherapy center, spa & massage center  - Careipro",
+        description: "Find the best doctors, clinics, medicine stores and caretakers near you on Careipro.",
+        images: ["https://careipro.com/og/default"],
     }
 };
 const SearchPage = async ({ searchParams }: { searchParams: { city: string, state: string, q?: string } }) => {

@@ -1,18 +1,24 @@
 'use client';
 
-import { useAds } from '@/lib/hooks/useAds';
+import { useAds, TAd, TAdPageType } from '@/lib/hooks/useAds';
 import AdMedia from './ad-media';
 
 type PortraitAddProps = {
-    page_type: 'home' | 'doctor_list' | 'doctor_detail' | 'clinic_list' | 'clinic_detail' | 'medicine_store_list';
+    page_type: TAdPageType;
     category_ids?: string;
     city?: string;
     limit?: number;
     showPlaceholder?: boolean; // Show placeholder when no ads available
     ad_selection?: 'random' | 'weighted'; // Ad selection strategy
+    // Ads picked on the server with fetchAdsServer(..., asp_ratio '9:16'). The slot is then final in
+    // the html and never shifts the page. An empty array renders nothing, with no browser fetch.
+    //
+    // Without it this slot never loads: the early returns below leave no element for containerRef,
+    // so the observer that starts the browser fetch has nothing to watch.
+    initialAds?: TAd[];
 };
 
-const PortraitAd = ({ page_type, category_ids, city, limit = 1, showPlaceholder = false, ad_selection = 'random' }: PortraitAddProps) => {
+const PortraitAd = ({ page_type, category_ids, city, limit = 1, showPlaceholder = false, ad_selection = 'random', initialAds }: PortraitAddProps) => {
     const { ads, loading, error, containerRef, handleAdClick } = useAds({
         page_type,
         category_ids,
@@ -20,7 +26,12 @@ const PortraitAd = ({ page_type, category_ids, city, limit = 1, showPlaceholder 
         limit,
         asp_ratio: '9:16', // Portrait aspect ratio
         ad_selection,
+        initialAds,
     });
+
+    if (initialAds !== undefined && ads.length === 0) {
+        return null;
+    }
 
     if (loading) {
         return (

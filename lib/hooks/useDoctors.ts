@@ -59,7 +59,16 @@ export type TfetchDoctorsResponse = {
     faqs?: Array<{
         question: string,
         answer: string,
-    }>
+    }>,
+    /* what the city's branch wrote about this category, from settings > categories > city content.
+       absent in cache files written before the field existed, null when nothing was written.
+       the intro's placeholders are already filled in by the api */
+    city_content?: TCategoryCityContent | null
+}
+export type TCategoryCityContent = {
+    intro: string,
+    conditions: Array<{ name: string, description: string, link: string }>,
+    procedures: Array<{ name: string, price_min: number, price_max: number, note: string }>,
 }
 export const fetchDoctors = cache(async (params: { state: string, city: string, town?: string, cat_id: number, group_category: string, seo_url: string }) => {
     let date = get_current_datetime(true);

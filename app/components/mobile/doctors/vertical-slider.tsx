@@ -1,5 +1,6 @@
 import Link from "next/link";
 import JsonLd from "@/app/components/common/json-ld";
+import VerifiedRating from "@/app/components/common/verified-rating";
 import { BiSolidMap, BiClinic, BiTimeFive, BiRightArrowAlt, BiBuildings } from "react-icons/bi";
 import { TDoctor } from "@/lib/types/doctor";
 import { doctorProfilePic } from '@/lib/image';
@@ -48,6 +49,8 @@ const NIsToOneDoctorsSliders = ({ data, type = 'DOCTOR', showAvaileTime, searchC
                             </div>
                             <div className="flex flex-col grow">
                                 <Link className="flex items-center font-semibold fs-16" href={doctorDtlpgUrl}>{doctor.doctor_name}</Link>
+                                {/* the visible side of the aggregateRating in this card's ld+json */}
+                                <VerifiedRating ldjson={doctor.ldjson} className="mb-0.5" />
                                 <div className="flex">
                                     <div className="flex flex-col grow">
                                         {doctor.qualification_disp && <span>{doctor.qualification_disp}</span>}
