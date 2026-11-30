@@ -1,5 +1,6 @@
 import Link from "next/link";
 import JsonLd from "@/app/components/common/json-ld";
+import VerifiedRating from "@/app/components/common/verified-rating";
 import { BiSolidMap, BiClinic, BiTimeFive, BiBuildings, BiRupee } from "react-icons/bi";
 import { MdVerified } from "react-icons/md";
 import { TDoctor } from "@/lib/types/doctor";
@@ -7,7 +8,7 @@ import { doctorProfilePic } from "@/lib/image";
 import { doctorDetailPageUrl, withSearchCategory } from "@/lib/helper/link";
 import { capitalizeFirstLetter } from "@/lib/helper/format-text";
 
-function formatDateLabel(dateStr: string): string {
+export function formatDateLabel(dateStr: string): string {
     const today = new Date();
     today.setHours(0, 0, 0, 0);
     const [y, m, d] = dateStr.split('-').map(Number);
@@ -18,7 +19,7 @@ function formatDateLabel(dateStr: string): string {
     return date.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' });
 }
 
-function getSessionSlots(cd: NonNullable<TDoctor['matched_consult_date']>): string[] {
+export function getSessionSlots(cd: NonNullable<TDoctor['matched_consult_date']>): string[] {
     const slots: string[] = [];
     if (cd.first_session_start_time && cd.first_session_end_time)
         slots.push(`${cd.first_session_start_time} – ${cd.first_session_end_time}`);
@@ -67,6 +68,8 @@ const DoctorCard = ({ doctor, searchCatId }: { doctor: TDoctor, searchCatId?: st
                         <h3 className="font-bold text-gray-900 fs-17 group-hover:text-primary transition-colors">{doctor.doctor_name}</h3>
                         <MdVerified className="text-blue-500 shrink-0" />
                     </Link>
+                    {/* the visible side of the aggregateRating in this card's ld+json, below */}
+                    <VerifiedRating ldjson={doctor.ldjson} className="mt-0.5 mb-0.5" />
                     {doctor.qualification_disp && <p className="fs-13 text-gray-600 leading-snug">{doctor.qualification_disp}</p>}
                     {doctor.position && <p className="fs-13 text-gray-500 leading-snug">{doctor.position}</p>}
                     {doctor.specialists && <p className="fs-13 text-primary font-medium leading-snug">{doctor.specialists}</p>}

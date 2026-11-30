@@ -1,18 +1,21 @@
 'use client';
 
-import { useAds } from '@/lib/hooks/useAds';
+import { useAds, TAd, TAdPageType } from '@/lib/hooks/useAds';
 import AdMedia from './ad-media';
 
 type LandscapeAddProps = {
-    page_type: 'home' | 'doctor_list' | 'doctor_detail' | 'clinic_list' | 'clinic_detail' | 'medicine_store_list';
+    page_type: TAdPageType;
     category_ids?: string;
     city?: string;
     limit?: number;
     showPlaceholder?: boolean; // Show placeholder when no ads available
     ad_selection?: 'random' | 'weighted'; // Ad selection strategy
+    // Ads picked on the server with fetchAdsServer(..., asp_ratio '16:9'). The slot is then final in
+    // the html and never shifts the page. An empty array renders nothing, with no browser fetch.
+    initialAds?: TAd[];
 };
 
-const LandscapeAd = ({ page_type, category_ids, city, limit = 1, showPlaceholder = false, ad_selection = 'random' }: LandscapeAddProps) => {
+const LandscapeAd = ({ page_type, category_ids, city, limit = 1, showPlaceholder = false, ad_selection = 'random', initialAds }: LandscapeAddProps) => {
     const { ads, loading, error, containerRef, handleAdClick } = useAds({
         page_type,
         category_ids,
@@ -20,7 +23,12 @@ const LandscapeAd = ({ page_type, category_ids, city, limit = 1, showPlaceholder
         limit,
         asp_ratio: '16:9', // Landscape aspect ratio
         ad_selection,
+        initialAds,
     });
+
+    if (initialAds !== undefined && ads.length === 0) {
+        return null;
+    }
     // Always render the container div so ref gets attached
     return (
         <div ref={containerRef} className="w-full my-2" data-nosnippet>
@@ -33,10 +41,13 @@ const LandscapeAd = ({ page_type, category_ids, city, limit = 1, showPlaceholder
 
             {!loading && !error && ads.length > 0 && (
                 <div className="w-full">
+                    {/* the media inside is absolutely positioned, so this box needs its own height.
+                        with only max-h-32 it was 0px tall and the ad never showed */}
                     <div
                         data-ad-id={ads[0]._id}
                         onClick={() => handleAdClick(ads[0])}
-                        className="relative w-full max-h-32 bg-gray-100 rounded-lg overflow-hidden cursor-pointer hover:opacity-90 transition-opacity"
+                        className="relative w-full bg-gray-100 rounded-lg overflow-hidden cursor-pointer hover:opacity-90 transition-opacity"
+                        style={{ aspectRatio: '16/9' }}
                     >
                         <AdMedia ad={ads[0]} />
                     </div>

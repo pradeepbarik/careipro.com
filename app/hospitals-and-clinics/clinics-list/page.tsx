@@ -27,13 +27,17 @@ export async function generateMetadata({ searchParams }: { searchParams: any }):
 const Clinics = async ({ searchParams }: { searchParams: any }) => {
     const { device } = useDeviceInfo();
     const isMobile = device.type === "mobile";
-    let [clinicListData, clinicSTopDoctorsData, topAds] = await Promise.all([
+    //every ad slot on the page is picked here, beside the page's own data, so each one is in the html
+    //at its final size and none of them moves the page after it loads
+    const adFor = (asp_ratio: string) => fetchAdsServer({ page_type: "clinic_list", category_ids: searchParams.cat_id, city: searchParams.city, asp_ratio, limit: 1, ad_selection: "random" });
+    const none = Promise.resolve([]);
+    let [clinicListData, clinicSTopDoctorsData, topAds, landscapeAds, portraitAds] = await Promise.all([
         fetchClinicsList({ state: searchParams.state, city: searchParams.city, market_name: searchParams.market_name, cat_id: searchParams.cat_id, group_category: searchParams.group_cat }),
         fetchClinicTopDoctors({ state: searchParams.state, city: searchParams.city, market_name: searchParams.market_name }),
-        //the wide ad at the top of the mobile page, picked here so it is in the html at its final size
-        isMobile
-            ? fetchAdsServer({ page_type: "clinic_list", category_ids: searchParams.cat_id, city: searchParams.city, asp_ratio: "2:1", limit: 1, ad_selection: "random" })
-            : Promise.resolve([])
+        //mobile: the wide ad at the top. desktop: the two in the side rail
+        isMobile ? adFor("2:1") : none,
+        isMobile ? none : adFor("16:9"),
+        isMobile ? none : adFor("9:16"),
     ])
     const visitLog = (
         <PageVisitLogger data={{
@@ -54,7 +58,7 @@ const Clinics = async ({ searchParams }: { searchParams: any }) => {
     } else {
         /* the visit is logged on both, a desktop listing view counts the same as a mobile one */
         return (<>
-            <ClinicListDesktop params={searchParams} data={clinicListData.data} topDoctorsData={clinicSTopDoctorsData.data} />
+            <ClinicListDesktop params={searchParams} data={clinicListData.data} topDoctorsData={clinicSTopDoctorsData.data} ads={{ landscape: landscapeAds, portrait: portraitAds }} />
             {visitLog}
         </>)
     }

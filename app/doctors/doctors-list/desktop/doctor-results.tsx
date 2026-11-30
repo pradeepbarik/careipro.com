@@ -18,9 +18,6 @@ type TProps = {
     searchCatId?: string | number;
 };
 
-//how many rows to show before the visitor asks for the rest
-const PAGE_SIZE = 10;
-
 /**
  * The filter bar and the result list of the desktop listing. Filtering runs in the browser over the
  * doctors the page was rendered with, the same way the mobile page does it, so changing a filter
@@ -29,7 +26,6 @@ const PAGE_SIZE = 10;
 const DoctorResults = ({ doctors, city, specialist_name, markets, nearbyCities, brandedHospitals, searchCatId }: TProps) => {
     const [filters, setFilters] = useState<TActiveFilters>(EMPTY_FILTERS);
     const [query, setQuery] = useState("");
-    const [visible, setVisible] = useState(PAGE_SIZE);
 
     const filtered = applyFilters(doctors, filters);
     const searched = query.trim()
@@ -37,7 +33,8 @@ const DoctorResults = ({ doctors, city, specialist_name, markets, nearbyCities, 
             d.doctor_name.toLowerCase().includes(query.trim().toLowerCase()) ||
             (d.clinic || '').toLowerCase().includes(query.trim().toLowerCase()))
         : filtered;
-    const shown = searched.slice(0, visible);
+    //every match is listed at once, no "show more" paging
+    const shown = searched;
     const filtersActive = hasAnyFilter(filters) || query.trim().length > 0;
 
     return (
@@ -49,7 +46,7 @@ const DoctorResults = ({ doctors, city, specialist_name, markets, nearbyCities, 
                     nearbyCities={nearbyCities}
                     markets={markets}
                     brandedHospitals={brandedHospitals}
-                    onFilterChange={(next) => { setFilters(next); setVisible(PAGE_SIZE); }}
+                    onFilterChange={(next) => setFilters(next)}
                 />
                 <div className="border-t border-gray-100 px-3 py-2.5 flex items-center gap-3">
                     <div className="relative flex-1 max-w-md">
@@ -60,11 +57,11 @@ const DoctorResults = ({ doctors, city, specialist_name, markets, nearbyCities, 
                             placeholder={`Search ${specialist_name} by name or clinic...`}
                             aria-label={`Search ${specialist_name} by name or clinic`}
                             className="w-full fs-14 text-gray-800 bg-gray-50 border border-gray-200 rounded-lg pl-9 pr-8 py-2 outline-none focus:border-primary focus:bg-white transition-colors [&::-webkit-search-cancel-button]:hidden"
-                            onChange={(e) => { setQuery(e.target.value); setVisible(PAGE_SIZE); }}
+                            onChange={(e) => setQuery(e.target.value)}
                         />
                         {query.length > 0 && (
                             <button
-                                onClick={() => { setQuery(""); setVisible(PAGE_SIZE); }}
+                                onClick={() => setQuery("")}
                                 aria-label="Clear search"
                                 className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
                             >
@@ -91,17 +88,6 @@ const DoctorResults = ({ doctors, city, specialist_name, markets, nearbyCities, 
                     {shown.map((doctor) => (
                         <DoctorCard key={doctor.service_location_id} doctor={doctor} searchCatId={searchCatId} />
                     ))}
-                </div>
-            )}
-
-            {visible < searched.length && (
-                <div className="flex justify-center mt-5">
-                    <button
-                        onClick={() => setVisible((v) => v + PAGE_SIZE)}
-                        className="rounded-full border border-primary text-primary font-semibold fs-14 px-6 py-2.5 hover:bg-primary hover:text-white transition-colors"
-                    >
-                        Show {Math.min(PAGE_SIZE, searched.length - visible)} more doctors
-                    </button>
                 </div>
             )}
         </>

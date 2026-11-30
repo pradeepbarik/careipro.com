@@ -2,6 +2,8 @@ import Header from '@/app/components/mobile/header';
 import PageHeading from '@/app/components/mobile/ui/page-heading';
 import { TfetchDoctorsResponse, TConsultTimingsData } from '@/lib/hooks/useDoctors';
 import type { TAd } from '@/lib/hooks/useAds';
+import DoctorsCompareTable from '@/app/components/common/doctors-compare-table';
+import CategoryCityContentSection from './city-content';
 import LookingFor from './mobile/looking-for';
 import FindBestDoctor from './mobile/find-best-doctor';
 import { capitalizeFirstLetter } from '@/lib/helper/format-text';
@@ -17,7 +19,7 @@ import HelpMeChoose from '@/app/components/mobile/help-me-choose';
 import dynamic from 'next/dynamic';
 // personalised, client only - the result page itself stays the same cached page for everyone
 const LookingForDoctors = dynamic(() => import('@/app/components/client-components/looking-for-doctors'), { ssr: false });
-const DoctorListMobile = async ({ params, data, consultTimings, topAds }: { params: any, data: TfetchDoctorsResponse, consultTimings: TConsultTimingsData, topAds: TAd[] }) => {
+const DoctorListMobile = async ({ params, data, consultTimings, ads }: { params: any, data: TfetchDoctorsResponse, consultTimings: TConsultTimingsData, ads: { top: TAd[], landscape: TAd[] } }) => {
     const doctors = data.doctors.map(dr => ({
         ...dr,
         consult_dates: consultTimings[dr.service_location_id]?.consult_dates ?? []
@@ -27,8 +29,8 @@ const DoctorListMobile = async ({ params, data, consultTimings, topAds }: { para
             <Header template="SUBPAGE" headingElement='div' heading={data.specialist_name} showSearch={true} showProfile={true} state={params.state} city={params.city} />
             <div className=''>
                 {/* picked on the server (page.tsx) so the slot is final in the html: no ad, no box */}
-                {topAds.length > 0 ? <div className='px-2'>
-                    <WideAd page_type="doctor_list" category_ids={params.cat_id} city={params.city} limit={1} ad_selection="random" initialAds={topAds} />
+                {ads.top.length > 0 ? <div className='px-2'>
+                    <WideAd page_type="doctor_list" category_ids={params.cat_id} city={params.city} limit={1} ad_selection="random" initialAds={ads.top} />
                 </div> : <></>}
                 {/* <FindBestDoctor /> */}
                 {doctors.length === 0 ?
@@ -43,9 +45,9 @@ const DoctorListMobile = async ({ params, data, consultTimings, topAds }: { para
                 <PageHeading heading={data.seo_dt.h1} />
                 <NIsToOneDoctorsSliders data={doctors.slice(0, 3)} type="DOCTOR" searchCatId={params.cat_id}/>
                 {/* <TopDoctors doctors={doctors.slice(0, 4)} /> */}
-                <div className='px-2'>
-                    <LandscapeAd page_type="doctor_list" category_ids={params.cat_id} city={params.city} limit={1} />
-                </div>
+                {ads.landscape.length > 0 ? <div className='px-2'>
+                    <LandscapeAd page_type="doctor_list" category_ids={params.cat_id} city={params.city} limit={1} initialAds={ads.landscape} />
+                </div> : <></>}
                 {data.neabyCities.length > 0 && false ? <>
                     <div className="px-2">
                         <div className='bg-gray-100 flex'>
@@ -94,6 +96,22 @@ const DoctorListMobile = async ({ params, data, consultTimings, topAds }: { para
                 </div> : <></>
             }
             <LookingFor specialist_id={params.cat_id} campaign={"doctor listing page:" + data.specialist_name} />
+            {/* what this city's branch wrote about the category: intro, conditions, procedures */}
+            <CategoryCityContentSection
+                content={data.city_content}
+                specialistName={data.specialist_name}
+                city={params.city}
+                className="px-3 mt-6"
+            />
+            {/* the top doctors side by side, a plain table Google can lift as a featured snippet.
+                it scrolls sideways at phone width */}
+            <DoctorsCompareTable
+                doctors={doctors}
+                specialistName={data.specialist_name}
+                city={params.city}
+                searchCatId={params.cat_id}
+                className="px-3 mt-6"
+            />
             {data.faqs && data.faqs.length > 0 ? <>
                 <div className="px-3 mt-6 mb-4">
                     <h2 className='font-bold text-lg text-gray-800 mb-4 flex items-center gap-2'>

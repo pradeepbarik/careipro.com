@@ -10,6 +10,9 @@ import { LandscapeAd, PortraitAd, UltraWideAd } from "@/app/components/mobile/ad
 import HelpMeChoose from "@/app/components/mobile/help-me-choose";
 import BannerWithStories from "@/app/components/desktop/banner-stories";
 import DoctorResults from "./doctor-results";
+import PopularDoctors, { POPULAR_DOCTOR_COUNT } from "./popular-doctors";
+import DoctorsCompareTable from "@/app/components/common/doctors-compare-table";
+import CategoryCityContentSection from "../city-content";
 import dynamic from 'next/dynamic';
 // personalised, client only - the result page itself stays the same cached page for everyone
 const LookingForDoctors = dynamic(() => import('@/app/components/client-components/looking-for-doctors'), { ssr: false });
@@ -21,7 +24,7 @@ const SectionHeading = ({ heading }: { heading: string }) => (
     </div>
 );
 
-const DoctorListDesktop = ({ params, data, consultTimings, topAds }: { params: any, data: TfetchDoctorsResponse, consultTimings: TConsultTimingsData, topAds: TAd[] }) => {
+const DoctorListDesktop = ({ params, data, consultTimings, ads }: { params: any, data: TfetchDoctorsResponse, consultTimings: TConsultTimingsData, ads: { top: TAd[], landscape: TAd[], portrait: TAd[] } }) => {
     const doctors = data.doctors.map((dr) => ({
         ...dr,
         consult_dates: consultTimings[dr.service_location_id]?.consult_dates ?? []
@@ -50,7 +53,7 @@ const DoctorListDesktop = ({ params, data, consultTimings, topAds }: { params: a
 
                 {/* thin 12:1 strip, the mobile 2:1 slot ran ~620px tall at this width. picked on the
                     server (page.tsx) so it is final in the html: no ad, no strip */}
-                <UltraWideAd page_type="doctor_list" category_ids={params.cat_id} city={params.city} ad_selection="random" initialAds={topAds} />
+                <UltraWideAd page_type="doctor_list" category_ids={params.cat_id} city={params.city} ad_selection="random" initialAds={ads.top} />
 
                 <LookingForDoctors state={params.state} city={params.city} cat_id={params.cat_id} variant="desktop" />
 
@@ -58,6 +61,16 @@ const DoctorListDesktop = ({ params, data, consultTimings, topAds }: { params: a
                 <p className="fs-14 text-gray-500 mt-0.5 mb-4">
                     {doctors.length} {doctors.length === 1 ? 'doctor' : 'doctors'} available in {city}
                 </p>
+
+                {/* the best ranked few, across the full width above the filters. with four or fewer
+                    doctors the row would only repeat the whole list, so it is left out */}
+                {doctors.length > POPULAR_DOCTOR_COUNT && (
+                    <PopularDoctors
+                        doctors={doctors.slice(0, POPULAR_DOCTOR_COUNT)}
+                        heading={`Popular ${data.specialist_name} doctors in ${city}`}
+                        searchCatId={params.cat_id}
+                    />
+                )}
 
                 {/* results take the bulk of the width, the rail beside them carries the ads */}
                 <div className="grid grid-cols-[7fr_3fr] gap-5 items-start">
@@ -74,7 +87,8 @@ const DoctorListDesktop = ({ params, data, consultTimings, topAds }: { params: a
                     </div>
 
                     <aside className="min-w-0 sticky top-[104px] flex flex-col gap-4">
-                        <PortraitAd page_type="doctor_list" category_ids={params.cat_id} city={params.city} limit={1} showPlaceholder={false} ad_selection="random" />
+                        {/* both rail ads are picked on the server (page.tsx), final in the html */}
+                        <PortraitAd page_type="doctor_list" category_ids={params.cat_id} city={params.city} limit={1} ad_selection="random" initialAds={ads.portrait} />
 
                         {data.neabyCities.length > 0 && (
                             <div className="bg-white rounded-xl border border-gray-200 p-4">
@@ -116,9 +130,24 @@ const DoctorListDesktop = ({ params, data, consultTimings, topAds }: { params: a
                             </div>
                         )}
 
-                        <LandscapeAd page_type="doctor_list" category_ids={params.cat_id} city={params.city} limit={1} />
+                        <LandscapeAd page_type="doctor_list" category_ids={params.cat_id} city={params.city} limit={1} initialAds={ads.landscape} />
                     </aside>
                 </div>
+                {/* what this city's branch wrote about the category: intro, conditions, procedures */}
+                <CategoryCityContentSection
+                    content={data.city_content}
+                    specialistName={data.specialist_name}
+                    city={params.city}
+                    className="mt-6"
+                />
+                {/* the top doctors side by side, a plain table Google can lift as a featured snippet */}
+                <DoctorsCompareTable
+                    doctors={doctors}
+                    specialistName={data.specialist_name}
+                    city={params.city}
+                    searchCatId={params.cat_id}
+                    className="mt-6"
+                />
                 {data.faqs && data.faqs.length > 0 && (
                     <div className="bg-white rounded-xl border border-gray-200 p-6 mt-6">
                         <SectionHeading heading="Frequently Asked Questions" />
