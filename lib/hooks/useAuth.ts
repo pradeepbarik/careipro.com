@@ -7,6 +7,7 @@ import { g_user_secreate_key, userSecreateKey, userinfo } from '@/constants/stor
 import {registerGuestUser} from '@/lib/services/apicalls';
 import { RootState } from '@/lib/store';
 import useCookies from '@/lib/hooks/useCookies';
+import { isBot } from '@/lib/helper/is-bot';
 export const useAuth = () => {
   const query = useSearchParams();
   const dispatch = useDispatch();
@@ -14,7 +15,7 @@ export const useAuth = () => {
   const {cookies}=useSelector((state:RootState)=>state.authSlice)
   const registerGuestVisiter = () => {
     let guest_user_secreate_key = window.localStorage.getItem(g_user_secreate_key);
-    if (guest_user_secreate_key) {
+    if (guest_user_secreate_key || isBot()) {
       return;
     }
     const referer = document.referrer ? document.referrer : "";
