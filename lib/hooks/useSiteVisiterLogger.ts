@@ -1,6 +1,7 @@
 import { fetchJson } from '@/lib/services/http-client';
 import { API_BASE_URL } from '@/constants/client-apis';
 import { userinfo, g_user_secreate_key } from '@/constants/storage_keys';
+import { isBot } from '@/lib/helper/is-bot';
 
 /**
  * URLSearchParams stringifies undefined/null as the literal "undefined"/"null",
@@ -17,6 +18,7 @@ const toQueryString = (data: Record<string, any>): string => {
 
 const useSiteVisiterLogger = () => {
     const logPageVisit = (data: any): Promise<{ data: { page_sid: string } } | null> => {
+        if (isBot()) return Promise.resolve(null);
         return fetchJson<{ data: { page_sid: string } }>(
             `/log-page-visit?${toQueryString(data)}`,
             false,
@@ -42,6 +44,7 @@ const useSiteVisiterLogger = () => {
         clinic_id?: number;
         doctor_id?: number;
     }): void => {
+        if (isBot()) return;
         try {
             const user = JSON.parse(window.localStorage.getItem(userinfo) || '{}');
             const payload = {
