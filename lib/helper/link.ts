@@ -20,9 +20,35 @@ export const cityPageLink = (state: string, city: string,market_name?:string) =>
     }
     return `/${state.toLowerCase()}/${city.toLowerCase()}`;
 }
+/* every space is replaced, not only the first, so a city or town of three or more words still makes
+   a path the doctors-list rewrite can match */
 export const doctorsBySpecialistPageUrl = (seo_url: string, seo_id: string, state: string, city: string,extraParams?: { market_name?: string }) => {
     //return `/${seo_url}-In-${capitalizeEachWordFirstLetter(city)}-Of-${capitalizeEachWordFirstLetter(state)}/${seo_id}`
-    return `/${state.toLowerCase()}/${city.toLowerCase().replace(' ', '-')}/${seo_url}${extraParams?.market_name ? `-in-${extraParams.market_name.toLowerCase().replace(" ", "-")}` : ""}/${seo_id}`;
+    return `/${state.toLowerCase()}/${city.toLowerCase().replace(/\s+/g, '-')}/${seo_url}${extraParams?.market_name ? `-in-${extraParams.market_name.toLowerCase().replace(/\s+/g, "-")}` : ""}/${seo_id}`;
+}
+/* links from a doctor's profile to the city's doctor list for each of the doctor's categories.
+   groups are read in the order asked for and each group keeps the api's score order, so the first
+   link of the first group is the doctor's main category. a category without seo_url or seo_id has
+   no list page to go to and is left out, as is a category already seen in an earlier group. */
+export type TDoctorCategoryLink = { cat_id: number, name: string, href: string, icon: string, group_category: string };
+export const SPECIALIZATION_GROUPS = ["DOCTOR", "CARETAKER", "PETCARE", "RELAXATION", "PHYSIOTHERAPY"];
+export const doctorCategoryLinks = (
+    allSpecializations: Record<string, Array<{ cat_id: number, name: string, icon: string, seo_url: string, seo_id: string }>> | undefined,
+    groups: string[],
+    state: string,
+    city: string,
+): TDoctorCategoryLink[] => {
+    if (!allSpecializations || !state || !city) return [];
+    const seen = new Set<number>();
+    const links: TDoctorCategoryLink[] = [];
+    for (const group of groups) {
+        for (const cat of allSpecializations[group] || []) {
+            if (!cat.seo_url || !cat.seo_id || seen.has(Number(cat.cat_id))) continue;
+            seen.add(Number(cat.cat_id));
+            links.push({ cat_id: Number(cat.cat_id), name: cat.name, icon: cat.icon, group_category: group, href: doctorsBySpecialistPageUrl(cat.seo_url, cat.seo_id, state, city) });
+        }
+    }
+    return links;
 }
 /* With no city known the city scoped path collapses to "///search". A browser reads a leading "//"
    as a protocol relative url and sends that to http://search/, so the header search box died with a
