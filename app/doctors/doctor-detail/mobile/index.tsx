@@ -10,7 +10,7 @@ import { TDoctorDetail, TDoctorvailableData } from '@/lib/types/doctor';
 import { doctorProfilePic, clinicProfilePic } from '@/lib/image';
 import { capitalizeFirstLetter, formatCurrency, showMaskedMobile } from '@/lib/helper/format-text';
 import { TsearchParams } from '../types';
-import { doctorDetailPageUrl, hirePersonalAssistantPageUrl } from '@/lib/helper/link';
+import { doctorDetailPageUrl, hirePersonalAssistantPageUrl, doctorCategoryLinks, SPECIALIZATION_GROUPS } from '@/lib/helper/link';
 //import SendEnquiry from "@/app/hospitals-and-clinics/clinic-detail/mobile/send-enquiry";
 import Announcements from '@/app/components/mobile/doctors/doctor-detail/announcements';
 //import NeedHelpBtn from "@/app/components/mobile/need-help-btn";
@@ -69,6 +69,10 @@ const DoctorDetailMobile = async ({ data, availableData, searchParams, cookies }
     cookies: Record<string, any>
 }) => {
     const pageUrl = doctorDetailPageUrl({ doctor_id: data.doctor_id, service_loc_id: data.id, clinic_id: data.clinic_id, seo_url: data.seo_url, state: data.clinic_state, city: data.clinic_city, market_name: data.clinic_market, type: data.business_type });
+    //each category the doctor is in links to that category's doctor list for the clinic's city
+    const specialtyLinks = doctorCategoryLinks(data.allSpecializations, SPECIALIZATION_GROUPS, data.clinic_state, data.clinic_city);
+    const diseaseHrefs = new Map(doctorCategoryLinks(data.allSpecializations, ["DISEASE"], data.clinic_state, data.clinic_city).map((l) => [l.cat_id, l.href]));
+    const mainCategory = specialtyLinks[0];
     const userdetail = cookies[userinfo] ? JSON.parse(cookies[userinfo]) : null;
     const combinedAnnouncements = [
         ...(data.settings.emergency_booking_close == 1 && data.settings.booking_close_message ? [{
@@ -115,7 +119,14 @@ const DoctorDetailMobile = async ({ data, availableData, searchParams, cookies }
                 <BiTagAlt className="rotate-90 color-primary shrink-0" style={{ fontSize: '1rem' }} />
                 <h2 className="font-semibold fs-15">Specialization</h2>
                 <div className="ml-auto text-right">
-                    {data.specialization?.replaceAll(",", ", ")}
+                    {specialtyLinks.length > 0 ? specialtyLinks.map((cat, idx) => (
+                        <span key={cat.cat_id}>
+                            {idx > 0 && ", "}
+                            <TrackedNavLink href={cat.href} ev_nm="category_link_click" section_name="specialization" value={String(cat.cat_id)}>
+                                {cat.name}
+                            </TrackedNavLink>
+                        </span>
+                    )) : data.specialization?.replaceAll(",", ", ")}
                 </div>
             </div>
             {data.clinic_id > 0 &&
@@ -254,12 +265,20 @@ const DoctorDetailMobile = async ({ data, availableData, searchParams, cookies }
             }} />
                 : searchParams.sub_page === "appointment-booking-timings" ? <AppointmentBookingTiming data={data} /> : searchParams.sub_page.toLowerCase() === "expert-in-disease-treatment" ? <>
                     <div className="px-2 py-2 grid grid-cols-2 gap-2">
-                        {(data.allSpecializations["DISEASE"] || []).map((cat) =>
-                            <div key={cat.seo_id} className="flex items-center gap-2 px-2 py-1 border border-color-grey rounded-md bg-white">
+                        {(data.allSpecializations["DISEASE"] || []).map((cat) => {
+                            const href = diseaseHrefs.get(Number(cat.cat_id));
+                            const chip = <>
                                 <img src={doctorSpecialityIcon(cat.icon) || "/icon/disease-defult-icon.png"} className="w-10 h-10" />
                                 <span>{cat.name}</span>
-                            </div>
-                        )}
+                            </>;
+                            return href ?
+                                <TrackedNavLink key={cat.seo_id || cat.cat_id} href={href} ev_nm="category_link_click" section_name="expertise_in" value={String(cat.cat_id)} className="flex items-center gap-2 px-2 py-1 border border-color-grey rounded-md bg-white">
+                                    {chip}
+                                </TrackedNavLink> :
+                                <div key={cat.seo_id || cat.cat_id} className="flex items-center gap-2 px-2 py-1 border border-color-grey rounded-md bg-white">
+                                    {chip}
+                                </div>;
+                        })}
                     </div>
                     {data.treated_health_conditions && data.treated_health_conditions.length > 0 ? <>
                         <SectionHeading heading='Treated Top Health Conditions' />
@@ -292,6 +311,7 @@ const DoctorDetailMobile = async ({ data, availableData, searchParams, cookies }
             { label: "Careipro", href: "https://careipro.com" },
             { label: data.clinic_city, href: `https://careipro.com/${searchParams.state}/${searchParams.city}` },
             { label: `Doctors in ${data.clinic_city}`, href: `https://careipro.com/${searchParams.state}/${searchParams.city}/best-doctors` },
+            ...(mainCategory ? [{ label: mainCategory.name, href: `https://careipro.com${mainCategory.href}` }] : []),
             { label: data.doctor_name }
         ]} />
         <div className="mt-12">

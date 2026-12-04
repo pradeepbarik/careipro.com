@@ -5,7 +5,7 @@ import { AiFillStar } from "react-icons/ai";
 import { TDoctorDetail, TDoctorvailableData } from "@/lib/types/doctor";
 import { doctorProfilePic, clinicProfilePic, doctorSpecialityIcon } from "@/lib/image";
 import { capitalizeFirstLetter, formatCurrency, showMaskedMobile } from "@/lib/helper/format-text";
-import { doctorDetailPageUrl, cityPageLink } from "@/lib/helper/link";
+import { doctorDetailPageUrl, cityPageLink, doctorCategoryLinks, SPECIALIZATION_GROUPS } from "@/lib/helper/link";
 import { TsearchParams } from "../types";
 import { userSecreateKey } from "@/constants/storage_keys";
 import Announcements from "@/app/components/mobile/doctors/doctor-detail/announcements";
@@ -31,6 +31,10 @@ const DoctorDetailDesktop = ({ data, availableData, searchParams, cookies }: {
 }) => {
     const pageUrl = doctorDetailPageUrl({ doctor_id: data.doctor_id, service_loc_id: data.id, clinic_id: data.clinic_id, seo_url: data.seo_url, state: data.clinic_state, city: data.clinic_city, market_name: data.clinic_market, type: data.business_type });
     const subPage = (searchParams.sub_page || "").toLowerCase();
+    //each category the doctor is in links to that category's doctor list for the clinic's city
+    const specialtyLinks = doctorCategoryLinks(data.allSpecializations, SPECIALIZATION_GROUPS, data.clinic_state, data.clinic_city);
+    const diseaseHrefs = new Map(doctorCategoryLinks(data.allSpecializations, ["DISEASE"], data.clinic_state, data.clinic_city).map((l) => [l.cat_id, l.href]));
+    const mainCategory = specialtyLinks[0];
     //a booking that is temporarily closed reads as an announcement, same as on mobile
     const combinedAnnouncements = [
         ...(data.settings.emergency_booking_close == 1 && data.settings.booking_close_message ? [{
@@ -65,6 +69,12 @@ const DoctorDetailDesktop = ({ data, availableData, searchParams, cookies }: {
                     <BiChevronRight className="shrink-0" />
                     <Link href={`/${data.clinic_state}/${data.clinic_city}/best-doctors`} className="hover:text-primary">Doctors</Link>
                     <BiChevronRight className="shrink-0" />
+                    {mainCategory && (
+                        <>
+                            <Link href={mainCategory.href} className="hover:text-primary whitespace-nowrap">{mainCategory.name}</Link>
+                            <BiChevronRight className="shrink-0" />
+                        </>
+                    )}
                     <span className="text-gray-700 font-medium truncate">{data.doctor_name}</span>
                 </nav>
 
@@ -164,9 +174,22 @@ const DoctorDetailDesktop = ({ data, availableData, searchParams, cookies }: {
                                     </span>
                                     <span className="flex flex-col min-w-0 flex-1 leading-snug">
                                         <span className="fs-12 font-medium text-muted uppercase tracking-wide">Specialization</span>
-                                        <span className="fs-14 font-medium text-gray-900">
-                                            {data.specialization.split(',').map((s) => s.trim()).filter(Boolean).join(', ')}
-                                        </span>
+                                        {specialtyLinks.length > 0 ? (
+                                            <span className="fs-14 font-medium text-gray-900">
+                                                {specialtyLinks.map((cat, idx) => (
+                                                    <span key={cat.cat_id}>
+                                                        {idx > 0 && ", "}
+                                                        <TrackedNavLink href={cat.href} ev_nm="category_link_click" section_name="specialization" value={String(cat.cat_id)}>
+                                                            {cat.name}
+                                                        </TrackedNavLink>
+                                                    </span>
+                                                ))}
+                                            </span>
+                                        ) : (
+                                            <span className="fs-14 font-medium text-gray-900">
+                                                {data.specialization.split(',').map((s) => s.trim()).filter(Boolean).join(', ')}
+                                            </span>
+                                        )}
                                     </span>
                                 </div>
                             )}
@@ -254,12 +277,24 @@ const DoctorDetailDesktop = ({ data, availableData, searchParams, cookies }: {
                             ) : subPage === "expert-in-disease-treatment" ? (
                                 <div className="bg-white rounded-xl border border-gray-200 p-5">
                                     <div className="grid grid-cols-3 gap-3">
-                                        {(data.allSpecializations["DISEASE"] || []).map((cat) => (
-                                            <div key={cat.seo_id} className="flex items-center gap-2 px-3 py-2 border border-gray-200 rounded-lg">
-                                                <img src={doctorSpecialityIcon(cat.icon) || "/icon/disease-defult-icon.png"} alt="" className="w-9 h-9" />
-                                                <span className="fs-14 text-gray-700">{cat.name}</span>
-                                            </div>
-                                        ))}
+                                        {(data.allSpecializations["DISEASE"] || []).map((cat) => {
+                                            const href = diseaseHrefs.get(Number(cat.cat_id));
+                                            const chip = (
+                                                <>
+                                                    <img src={doctorSpecialityIcon(cat.icon) || "/icon/disease-defult-icon.png"} alt="" className="w-9 h-9" />
+                                                    <span className="fs-14 text-gray-700">{cat.name}</span>
+                                                </>
+                                            );
+                                            return href ? (
+                                                <TrackedNavLink key={cat.seo_id || cat.cat_id} href={href} ev_nm="category_link_click" section_name="expertise_in" value={String(cat.cat_id)} className="flex items-center gap-2 px-3 py-2 border border-gray-200 rounded-lg hover:border-primary transition-colors">
+                                                    {chip}
+                                                </TrackedNavLink>
+                                            ) : (
+                                                <div key={cat.seo_id || cat.cat_id} className="flex items-center gap-2 px-3 py-2 border border-gray-200 rounded-lg">
+                                                    {chip}
+                                                </div>
+                                            );
+                                        })}
                                     </div>
                                     {data.treated_health_conditions && data.treated_health_conditions.length > 0 && (
                                         <>

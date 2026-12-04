@@ -7,7 +7,8 @@ import { doctorSpecialityIcon, getMarketingBanner, mediaUrl } from "@/lib/image"
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { support_no } from "@/constants/site-config";
-import { hirePersonalAssistantPageUrl } from "@/lib/helper/link";
+import { hirePersonalAssistantPageUrl, doctorCategoryLinks } from "@/lib/helper/link";
+import TrackedNavLink from "@/app/components/client-components/tracked-nav-link";
 import SendEnquiry from "@/app/hospitals-and-clinics/clinic-detail/mobile/send-enquiry";
 const WeeklyConsultingTiming = dynamic(() => import("@/app/components/mobile/doctors/doctor-detail/weekly-consulting-timing"));
 const NextConsultTime = dynamic(() => import('@/app/components/mobile/doctors/doctor-detail/next-consult-time'));
@@ -174,12 +175,24 @@ const OverView = ({ data, availableData, hideFeedbackActions = false }: { data: 
             {data.treated_health_conditions?.length == 0 && data.allSpecializations && data.allSpecializations["DISEASE"] && <>
                 <SectionHeading heading='Expertise in treatment of' />
                 <div className="px-2 py-2 grid grid-cols-2 gap-2 bg-white">
-                    {data.allSpecializations["DISEASE"].map((cat) =>
-                        <div key={cat.seo_id} className="flex items-center gap-2">
-                            <img src={doctorSpecialityIcon(cat.icon) || "/icon/disease-defult-icon.png"} className="w-10 h-10" />
-                            <span>{cat.name}</span>
-                        </div>
-                    )}
+                    {(() => {
+                        //each disease links to that disease's doctor list for the clinic's city
+                        const diseaseHrefs = new Map(doctorCategoryLinks(data.allSpecializations, ["DISEASE"], data.clinic_state || "", data.clinic_city || "").map((l) => [l.cat_id, l.href]));
+                        return data.allSpecializations["DISEASE"].map((cat) => {
+                            const href = diseaseHrefs.get(Number(cat.cat_id));
+                            const chip = <>
+                                <img src={doctorSpecialityIcon(cat.icon) || "/icon/disease-defult-icon.png"} className="w-10 h-10" />
+                                <span>{cat.name}</span>
+                            </>;
+                            return href ?
+                                <TrackedNavLink key={cat.seo_id || cat.cat_id} href={href} ev_nm="category_link_click" section_name="expertise_in" value={String(cat.cat_id)} className="flex items-center gap-2">
+                                    {chip}
+                                </TrackedNavLink> :
+                                <div key={cat.seo_id || cat.cat_id} className="flex items-center gap-2">
+                                    {chip}
+                                </div>;
+                        });
+                    })()}
                 </div>
             </>}
             {/* media section*/}
