@@ -1,6 +1,6 @@
 'use client'
 import { useEffect, useState, useRef } from "react";
-import { useRouter } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 import { useSelector } from "react-redux";
 import { toast } from 'react-toastify'
 import { httpPost, authenicatedFetchJson, fetchJson } from "@/lib/services/http-client";
@@ -17,14 +17,14 @@ type TBookingSuccessResponse = {
     booking_id: number,
     consult_date: string,
     today_booking_id: string
-    booking_status?:string,
-    expeted_waiting_time?:string | number,
-    patient_info?:{
-        patient_id:number,
-        patient_name:string,
-        patient_mobile:string,
-        patient_gender:string
-        patient_address?:string,
+    booking_status?: string,
+    expeted_waiting_time?: string | number,
+    patient_info?: {
+        patient_id: number,
+        patient_name: string,
+        patient_mobile: string,
+        patient_gender: string
+        patient_address?: string,
     }
 }
 type TdoctorConsultDate = {
@@ -38,11 +38,13 @@ type TdoctorConsultDate = {
 }
 type TSuggestedPatientInfo = { id: number, patient_name: string, patient_mobile: string, patient_gender: string, patient_age: string, patient_address: string };
 const patientInfoInitState = { case_id: 0, patient_name: "", patient_mobile: "", patient_address: "", patient_age: "", patient_gender: "", dataFillMode: "form" };
-const useBooking = ({ service_loc_id, doctor_id, clinic_id, open, settings, availability, pageUrl }: { service_loc_id: number, doctor_id: number, clinic_id: number, open: boolean, settings: TDoctorDetail['settings'], availability?: TDoctorvailableData, pageUrl: string }) => {
+const useBooking = ({ service_loc_id, doctor_id, clinic_id, open, settings, availability, pageUrl, doctor_name, clinic_name }: { service_loc_id: number, doctor_id: number, clinic_id: number, open: boolean, settings: TDoctorDetail['settings'], availability?: TDoctorvailableData, pageUrl: string, doctor_name?: string, clinic_name?: string }) => {
     const router = useRouter();
+    const searchParams = useSearchParams()
     const { is_loggedin, user_info } = useSelector((state: RootState) => state.authSlice);
     const { refreshAppointmentReminders } = useReminder({});
     const processedTxnRef = useRef<string | null>(null);
+    const [action, setAction] = useState(searchParams.get("action") || "");
     const [showModal, setShowModal] = useState(open);
     const [patientInfo, setPatientInfo] = useState(patientInfoInitState);
     const [booingDetail, setBookingDetail] = useState<null | TBookingSuccessResponse>(null);
@@ -91,7 +93,7 @@ const useBooking = ({ service_loc_id, doctor_id, clinic_id, open, settings, avai
                 cf.checkout({
                     paymentSessionId: paymentrderData.payment_session_id,
                     redirectTarget: "_self",
-                    returnUrl: (process.env.NODE_ENV === "development"?"http://localhost:3000/": "https://careipro.com/") + pageUrl + "?txnid=" + paymentrderData.txnid,
+                    returnUrl: (process.env.NODE_ENV === "development" ? "http://localhost:3000/" : "https://careipro.com/") + pageUrl + "?txnid=" + paymentrderData.txnid,
                 }).then((res: any) => {
                     console.log("payment success response", res);
                     setLoading(false);
@@ -162,18 +164,18 @@ const useBooking = ({ service_loc_id, doctor_id, clinic_id, open, settings, avai
             case_id: patientInfo.case_id || "",
             patient_extra_info: patientExtraInfo,
             merchant: "careipro",
-            device:"mobile_web",
+            device: "mobile_web",
             ...extraParams
         };
         if (settings.payment_type === "partial_payment_while_booking" && settings.token_amount && settings.token_amount > 0) {
-            try{
-              const {data,code,message} = await httpPost("/book-appointment", {...bookingPayload,check_booking_eligible:true}, { passSecreateKey: true });
-              if(code ==200){
-                createPaymentOrder(bookingPayload);
-              }else{
-                throw new Error(message || "Booking not eligible for payment");
-              }
-            }catch(err){
+            try {
+                const { data, code, message } = await httpPost("/book-appointment", { ...bookingPayload, check_booking_eligible: true }, { passSecreateKey: true });
+                if (code == 200) {
+                    createPaymentOrder(bookingPayload);
+                } else {
+                    throw new Error(message || "Booking not eligible for payment");
+                }
+            } catch (err) {
                 onBookingError(err, "Booking not eligible for payment");
             }
             return;
@@ -189,7 +191,7 @@ const useBooking = ({ service_loc_id, doctor_id, clinic_id, open, settings, avai
             setLoading(false);
         });
     }
-    const bookAppointmentByPatientId = async (savedPatient:TSavedPatient) => {
+    const bookAppointmentByPatientId = async (savedPatient: TSavedPatient) => {
         if (loading) {
             return; // Prevent multiple submissions
         }
@@ -215,7 +217,7 @@ const useBooking = ({ service_loc_id, doctor_id, clinic_id, open, settings, avai
             extraParams = { ...extraParams, group_name }
         }
         if (settings.payment_type === "partial_payment_while_booking" && settings.token_amount && settings.token_amount > 0) {
-                let bookingPayload = {
+            let bookingPayload = {
                 book_by: settings.book_by || "",
                 userid: user_info.id,
                 user_type: user_info.user_type,
@@ -232,17 +234,17 @@ const useBooking = ({ service_loc_id, doctor_id, clinic_id, open, settings, avai
                 patient_id: savedPatient.id,
                 patient_extra_info: patientExtraInfo,
                 merchant: "careipro",
-                device:"mobile_web",
+                device: "mobile_web",
                 ...extraParams
             };
-            try{
-              const {data,code,message} = await httpPost("/book-appointment", {...bookingPayload,check_booking_eligible:true}, { passSecreateKey: true });
-              if(code ==200){
-                createPaymentOrder(bookingPayload);
-              }else{
-                throw new Error(message || "Booking not eligible for payment");
-              }
-            }catch(err){
+            try {
+                const { data, code, message } = await httpPost("/book-appointment", { ...bookingPayload, check_booking_eligible: true }, { passSecreateKey: true });
+                if (code == 200) {
+                    createPaymentOrder(bookingPayload);
+                } else {
+                    throw new Error(message || "Booking not eligible for payment");
+                }
+            } catch (err) {
                 onBookingError(err, "Booking not eligible for payment");
             }
             return;
@@ -270,20 +272,20 @@ const useBooking = ({ service_loc_id, doctor_id, clinic_id, open, settings, avai
             setLoading(false);
         });
     }
-    const createBookingRequest=()=>{
-        if(!patientInfo.patient_name){
+    const createBookingRequest = () => {
+        if (!patientInfo.patient_name) {
             toast.error("Please enter patient name")
             return;
         }
-        if(!patientInfo.patient_mobile){
+        if (!patientInfo.patient_mobile) {
             toast.error("Please enter patient contact number")
             return;
         }
-        if(patientInfo.patient_mobile && patientInfo.patient_mobile.length!=10){
+        if (patientInfo.patient_mobile && patientInfo.patient_mobile.length != 10) {
             toast.error("Please enter a valid 10-digit mobile number")
             return;
         }
-        if(!patientInfo.patient_address){
+        if (!patientInfo.patient_address) {
             toast.error("Please enter patient address")
             return;
         }
@@ -300,8 +302,8 @@ const useBooking = ({ service_loc_id, doctor_id, clinic_id, open, settings, avai
             patient_address: patientInfo.patient_address,
             patient_age: patientInfo.patient_age,
             consult_date: consultDate?.date,
-            device:"mobile_web",
-            merchant:"careipro",
+            device: "mobile_web",
+            merchant: "careipro",
         }
         httpPost<TBookingSuccessResponse>("/book-appointment-request", bookingPayload, { passSecreateKey: true }).then((data) => {
             toast.success(data.message);
@@ -312,7 +314,7 @@ const useBooking = ({ service_loc_id, doctor_id, clinic_id, open, settings, avai
             toast.error(err.message)
         });
     }
-   
+
     const createBookingRequestByPatientId = (savedPatient: TSavedPatient) => {
         const bookingPayload = {
             book_by: settings.book_by || "",
@@ -349,6 +351,68 @@ const useBooking = ({ service_loc_id, doctor_id, clinic_id, open, settings, avai
     const retryPayment = () => {
         setRefundAlert(false);
         setPaymentFailed(false);
+    }
+    /* action=="rebook": a branch shared this doctor's book-appointment link with ?action=rebook&
+       booking_id=<cancelled booking's id> after a patient cancelled, so a waiting patient can take
+       that exact slot/token - the same thing clinic staff's own rebook button does, just reachable
+       from a link instead of the dashboard. Mirrors homeController.rebookAppointment on the backend,
+       which only allows this when that booking is actually cancelled and not already filled. */
+    const onRebookAppointment = () => {
+        if (!user_info) {
+            toast.info("Please login to your account")
+            return;
+        }
+        if (!patientInfo.patient_name) {
+            toast.error("Please enter patient name")
+            return;
+        }
+        if (!patientInfo.patient_mobile) {
+            toast.error("Please enter patient contact number")
+            return;
+        }
+        if (patientInfo.patient_mobile && patientInfo.patient_mobile.length != 10) {
+            toast.error("Please enter a valid 10-digit mobile number")
+            return;
+        }
+        if (!patientInfo.patient_address) {
+            toast.error("Please enter patient address")
+            return;
+        }
+        const appointment_id = searchParams.get("booking_id");
+        if (!appointment_id) {
+            toast.error("This rebooking link is missing its appointment reference");
+            return;
+        }
+        const bookingPayload = {
+            appointment_id,
+            //userid is derived server side from the session token, not sent from here
+            servicelocation_id: service_loc_id,
+            doctor_id: doctor_id,
+            clinic_id: clinic_id,
+            patient_name: patientInfo.patient_name,
+            patient_mobile: patientInfo.patient_mobile,
+            patient_email: "",
+            patient_address: patientInfo.patient_address,
+            patient_age: patientInfo.patient_age,
+            patient_gender: patientInfo.patient_gender,
+            case_id: patientInfo.case_id || "",
+            patient_extra_info: patientExtraInfo,
+            //who booked it is derived server side from the session token (passSecreateKey below), not sent from here
+            doctor_name: doctor_name || "",
+            clinic_name: clinic_name || "",
+        };
+        setLoading(true);
+        httpPost<TBookingSuccessResponse>("/user-rebook-appointment", bookingPayload, { passSecreateKey: true }).then((data) => {
+            toast.success(data.message);
+            setBookingDetail(data.data);
+            setLoading(false);
+        }).catch((err: any) => {
+            onBookingError(err, "Booking failed, please try again");
+            setLoading(false);
+        });
+    }
+    const reBookAppointmentByPatientId = (selectedPatient: TSavedPatient) => {
+
     }
     useEffect(() => {
         if (is_loggedin) {
@@ -389,7 +453,7 @@ const useBooking = ({ service_loc_id, doctor_id, clinic_id, open, settings, avai
             setLoading(true);
             // Remove txnid from URL immediately to prevent re-processing on re-render
             router.replace(pageUrl);
-            
+
             httpPost<{
                 payment_status: string, order_amount: number, cp_order_id: number,
                 refund_status?: string, refund_order_id?: string
@@ -424,9 +488,9 @@ const useBooking = ({ service_loc_id, doctor_id, clinic_id, open, settings, avai
                         setRefundAlert(true);
                         authenicatedFetchJson<IResponse<{ txnid: string, payment_status: string, order_amount: number, refund_status?: string, refund_order_id?: string }>>("/pg/transaction-detail?txnid=" + encodeURIComponent(txnid) + "&mobile=" + user_info?.mobile + "&order_for=BOOK_APPOINTMENT",).then(({ data }) => {
                             setTxnDetail(data);
-                         }).catch(() => { 
+                        }).catch(() => {
 
-                         }).finally(() => { });
+                        }).finally(() => { });
                     }).finally(() => {
                         setLoading(false);
                     });
@@ -456,9 +520,10 @@ const useBooking = ({ service_loc_id, doctor_id, clinic_id, open, settings, avai
     return {
         showModal, setShowModal, showSuggestions, setShowSuggestion, onSelectSuggestedPatient, patients,
         patientInfo, setPatientInfo, booingDetail,
-        bookAppointment, onOk, rebokeAppointment, consultDates, consultDate, setConsultDate, group_name, setGroupName, patientExtraInfo, setPatientExtraInfo, loading, refundAlert, paymentFailed, retryPayment,txnDetail,
+        bookAppointment, onOk, rebokeAppointment, consultDates, consultDate, setConsultDate, group_name, setGroupName, patientExtraInfo, setPatientExtraInfo, loading, refundAlert, paymentFailed, retryPayment, txnDetail,
         createBookingRequest, bookAppointmentByPatientId, createBookingRequestByPatientId,
-        bookingLimitReached, bookingLimitMessage
+        bookingLimitReached, bookingLimitMessage,
+        action, onRebookAppointment, reBookAppointmentByPatientId
     }
 }
 export default useBooking

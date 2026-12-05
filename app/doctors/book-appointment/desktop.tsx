@@ -181,7 +181,8 @@ const BookAppointmentDesktop = ({ data, availableData, searchParams, cookies }: 
                                 specialization: data.specialization || '',
                                 verified: true,
                                 rating: data.rating,
-                                experience: data.experience.toString()
+                                experience: data.experience.toString(),
+                                clinic_name: data.clinic_name
                             }}
                             userdetail={userdetail}
                             supportContact={patientSupportContact(data)}
