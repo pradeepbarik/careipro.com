@@ -31,7 +31,8 @@ type TDoctorInfo = {
     rating?: number,
     experience?: string,
     verified?: boolean,
-    image?: string
+    image?: string,
+    clinic_name?: string
 }
 const BookAppointmentForm = ({ state, city, open, service_charge, site_service_charge, service_loc_id, doctor_id, clinic_id, availability, settings, emergencyBookingClose, bookingCloseMessage, slno_groups, pageUrl, doctorInfo, userdetail, supportContact }: { state: string, city: string, open: boolean, emergencyBookingClose?: number, bookingCloseMessage?: string, service_loc_id: number, clinic_id: number, doctor_id: number, service_charge: number, site_service_charge: number, settings: TDoctorDetail['settings'], availability?: TDoctorvailableData, slno_groups: TDoctorDetail['slno_groups'], pageUrl: string, doctorInfo?: TDoctorInfo, userdetail: any, supportContact?: TPatientSupportContact }) => {
     const router = useRouter();
@@ -69,7 +70,7 @@ const BookAppointmentForm = ({ state, city, open, service_charge, site_service_c
             user_info: state.authSlice.user_info
         }
     })
-    const { showSuggestions, setShowSuggestion, onSelectSuggestedPatient, patients, patientInfo, setPatientInfo, booingDetail, bookAppointment, createBookingRequest, bookAppointmentByPatientId, createBookingRequestByPatientId, consultDates, consultDate, setConsultDate, group_name, setGroupName, patientExtraInfo, setPatientExtraInfo, rebokeAppointment, loading, refundAlert, paymentFailed, retryPayment, txnDetail, bookingLimitReached, bookingLimitMessage } = useBooking({ service_loc_id, doctor_id, clinic_id: clinic_id, open: open, settings: settings, availability: availability, pageUrl: pageUrl });
+    const { showSuggestions, setShowSuggestion, onSelectSuggestedPatient, patients, patientInfo, setPatientInfo, booingDetail, bookAppointment, createBookingRequest, bookAppointmentByPatientId, createBookingRequestByPatientId, consultDates, consultDate, setConsultDate, group_name, setGroupName, patientExtraInfo, setPatientExtraInfo, rebokeAppointment, loading, refundAlert, paymentFailed, retryPayment, txnDetail, bookingLimitReached, bookingLimitMessage, action,reBookAppointmentByPatientId,onRebookAppointment } = useBooking({ service_loc_id, doctor_id, clinic_id: clinic_id, open: open, settings: settings, availability: availability, pageUrl: pageUrl, doctor_name: doctorInfo?.name, clinic_name: doctorInfo?.clinic_name });
     const { patients: savedPatients, loading: savedPatientsLoading, fetchPatients: fetchSavedPatients, addPatient } = usePatients();
     const isRegularUser = user_info?.user_type === "user";
     /* the card sits under the doctor info while the book button is at the bottom of the form, so
@@ -185,6 +186,21 @@ const BookAppointmentForm = ({ state, city, open, service_charge, site_service_c
             setSavingNewPatient(false);
         }
     };
+    const onRebookBtnClick = () => {
+        if (activeTab === 'saved') {
+            if (!selectedSavedPatient) {
+                toast.error("Please select a patient");
+                return;
+            }
+            if (settings.book_by === "app") {
+                reBookAppointmentByPatientId(selectedSavedPatient);
+            }
+            return;
+        }
+        if (settings.book_by === "app") {
+            onRebookAppointment();
+        }
+    }
     const expectedWaitingMinutes = useMemo(() => {
         if (!booingDetail || booingDetail.booking_status !== 'waiting') {
             return 0;
@@ -917,9 +933,15 @@ const BookAppointmentForm = ({ state, city, open, service_charge, site_service_c
                             }
                         </div>
                     )}
-                    <Button className='flex-1 bg-gradient-to-r from-cyan-500 to-cyan-600 hover:from-teal-600 hover:to-teal-700 text-white font-bold py-3 px-4 rounded-xl shadow-lg hover:shadow-xl transition-all duration-300 flex items-center justify-center w-full my-2' onClick={onBookBtnClick}>
-                        {settings.book_by === "app" ? "Book Appointment" : "Request For Appointment"}
-                    </Button>
+                    {action === "rebook" ? <>
+                        <Button className='flex-1 bg-gradient-to-r from-cyan-500 to-cyan-600 hover:from-teal-600 hover:to-teal-700 text-white font-bold py-3 px-4 rounded-xl shadow-lg hover:shadow-xl transition-all duration-300 flex items-center justify-center w-full my-2' onClick={onRebookBtnClick}>
+                            Rebook Appointment
+                        </Button>
+                    </> :
+                        <Button className='flex-1 bg-gradient-to-r from-cyan-500 to-cyan-600 hover:from-teal-600 hover:to-teal-700 text-white font-bold py-3 px-4 rounded-xl shadow-lg hover:shadow-xl transition-all duration-300 flex items-center justify-center w-full my-2' onClick={onBookBtnClick}>
+                            {settings.book_by === "app" ? "Book Appointment" : "Request For Appointment"}
+                        </Button>
+                    }
                 </div>
             </div>
             {emergencyBookingClose ?
