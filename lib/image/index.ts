@@ -64,3 +64,12 @@ export const ambulancePhoto=(image:string)=>{
     }
     return `${ASSET_URL}/images/ambulance/${image}`;
 }
+export const dynamicPageImage=(image:string)=>{
+    if(!image){
+        return '';
+    }
+    if(/^https?:\/\//i.test(image)){
+        return image;
+    }
+    return `${ASSET_URL}/images/dynamic-page/${image}`;
+}

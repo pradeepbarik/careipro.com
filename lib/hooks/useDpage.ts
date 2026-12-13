@@ -42,6 +42,7 @@ export type PageData = {
     };
     logo: string;
     banners: any[]; // Can be replaced with a proper Banner[] type if needed
+    images: { image: string; altText: string; aspectRatio: string }[];
     heading: string;
     subHeading: string;
     sections: Section[];

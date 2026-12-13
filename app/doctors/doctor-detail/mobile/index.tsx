@@ -158,6 +158,20 @@ const DoctorDetailMobile = async ({ data, availableData, searchParams, cookies }
                         {/* <BiChevronRight className="text-xl" /> */}
                     </TrackedLink>
                 </div> : <></>}
+            {/* the first of these numbers is already the one above, so only the rest are listed */}
+            {(data.display_contact_numbers || []).length > 1 &&
+                <div className="bg-gray-50 rounded-md px-2 border flex items-center gap-2 py-2 mt-1">
+                    <BiPhone className="text-green-600 shrink-0" style={{ fontSize: '1.2rem' }} />
+                    <h2 className="font-semibold shrink-0">Alternate</h2>
+                    <div className="ml-auto flex flex-wrap justify-end gap-x-3">
+                        {(data.display_contact_numbers || []).slice(1).map((contact_number) =>
+                            <TrackedLink key={contact_number} href={`tel:${contact_number}`} ev_nm="call_click" section_name="contact_alternate" className="color-primary font-semibold">
+                                {showMaskedMobile(contact_number)}
+                            </TrackedLink>
+                        )}
+                    </div>
+                </div>
+            }
             {data.whatsapp_number ? <>
                 <div className="bg-gray-50 rounded-md px-2 border flex items-center gap-2 py-2 mt-1">
                     <BiLogoWhatsapp className="text-green-600" style={{ fontSize: '1.2rem' }} />

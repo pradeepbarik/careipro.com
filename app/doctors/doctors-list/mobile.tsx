@@ -12,7 +12,7 @@ import Link from 'next/link';
 import { BiCurrentLocation } from 'react-icons/bi';
 import { SectionHeading } from '@/app/components/mobile/ui';
 import BreadCrumbs from '@/app/components/mobile/breadcrumb';
-import { LandscapeAd, StandardAd, WideAd } from '@/app/components/mobile/ads-container';
+import { LandscapeAd, WideAd } from '@/app/components/mobile/ads-container';
 import SearchableDoctors from './mobile/searchable-doctors';
 import NIsToOneDoctorsSliders from '@/app/components/mobile/doctors/vertical-slider';
 import HelpMeChoose from '@/app/components/mobile/help-me-choose';
@@ -30,7 +30,7 @@ const DoctorListMobile = async ({ params, data, consultTimings, ads }: { params:
             <div className=''>
                 {/* picked on the server (page.tsx) so the slot is final in the html: no ad, no box */}
                 {ads.top.length > 0 ? <div className='px-2'>
-                    <WideAd page_type="doctor_list" category_ids={params.cat_id} city={params.city} limit={1} ad_selection="random" initialAds={ads.top} />
+                    <WideAd page_type="doctor_list" category_ids={params.cat_id} city={params.city} limit={1} ad_selection="random" initialAds={ads.top} eager />
                 </div> : <></>}
                 {/* <FindBestDoctor /> */}
                 {doctors.length === 0 ?

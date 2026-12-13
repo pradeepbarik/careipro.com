@@ -13,7 +13,7 @@ import FloatingHeader from "./floating-header";
 import TrackedLink from "@/app/components/client-components/tracked-link";
 import {
     SectionCard, HomeCollectionTag, LabServiceNotes, CategoryTile,
-    ListingTypeBadge, ListingTypeNote, CareiproSupport
+    ListingTypeBadge, ListingTypeNote, CareiproSupport, DetailsUpdatedNote
 } from "../mobile";
 import DoctorCard from "../doctor-card";
 import HeroBanner from "../mobile/hero-banner";
@@ -276,6 +276,12 @@ const ClinicDetailMobileV2 = ({ data }: { data: TclinicDetail, searchParams?: an
             {data.timing &&
                 <SectionCard id="about" title="Timings">
                     <ClinicTimings timing={data.timing} />
+                    {/* under the timings, which are the thing most worth doubting once the details
+                        have sat for a while */}
+                    {info.last_update_time &&
+                        <div className="mt-3 pt-3 border-t border-gray-100">
+                            <DetailsUpdatedNote last_update_time={info.last_update_time} />
+                        </div>}
                 </SectionCard>}
 
             {info.show_patients_feedback ?

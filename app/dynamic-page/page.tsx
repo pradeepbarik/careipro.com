@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import useDeviceInfo from "@/lib/hooks/useDeviceInfo";
 import { fetchDPageData } from "@/lib/hooks/useDpage";
 const DynamicPage = dynamic(() => import('./mobile'));
+const DynamicPageDesktop = dynamic(() => import('./desktop'));
 export async function generateMetadata({ searchParams }: { searchParams: any }): Promise<Metadata> {
     const data = await fetchDPageData(searchParams.state, searchParams.city, searchParams.page_type, searchParams.page_id)
     return {
@@ -32,7 +33,9 @@ const FormPage = async ({ searchParams }: { searchParams: { city: string, state:
         )
     }
     return (
-        <></>
+        <>
+            <DynamicPageDesktop data={pageData} state={searchParams.state} city={searchParams.city} page_id={searchParams.page_id} page_type={searchParams.page_type} />
+        </>
     )
 }
 export default FormPage;

@@ -9,7 +9,7 @@ import { cityPageLink, clinicDetailpageUrl } from "@/lib/helper/link";
 import { facilityIcon } from "@/lib/constants/facilities";
 import {
     SectionCard, QuickActions, HomeCollectionTag, LabServiceNotes, CategoryTile,
-    ListingTypeBadge, ListingTypeNote, CareiproSupport
+    ListingTypeBadge, ListingTypeNote, CareiproSupport, DetailsUpdatedNote
 } from "../mobile";
 import DoctorCard from "../doctor-card";
 import HeroBanners from "./hero-banners";
@@ -234,6 +234,13 @@ const ClinicDetailDesktop = ({ data, searchParams }: { data: TclinicDetail, sear
                         {data.timing && (
                             <SectionCard id="about" title="Clinic Timings">
                                 <ClinicTimings timing={data.timing} />
+                                {/* under the timings, which are the thing most worth doubting once
+                                    the details have sat for a while */}
+                                {info.last_update_time && (
+                                    <div className="mt-4 pt-3 border-t border-gray-100">
+                                        <DetailsUpdatedNote last_update_time={info.last_update_time} />
+                                    </div>
+                                )}
                             </SectionCard>
                         )}
 

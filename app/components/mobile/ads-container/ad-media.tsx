@@ -21,7 +21,12 @@ type TAdMedia = { media_type: 'image' | 'video', link: string, alt?: string };
  *    The advertiser's wording belongs in the creative, not in this page's vocabulary.
  *
  * 3. Lazily loaded and never priority. An ad is never the thing the visitor came for, so it must not
- *    compete with the page's own content for the first paint.
+ *    compete with the page's own content for the first paint. The one exception is `eager`: a slot
+ *    placed above the fold (e.g. the WideAd right under the header on a list page) has nothing else
+ *    there yet to compete with, and `loading="lazy"` on it only delays the browser from starting the
+ *    fetch at all - it becomes the LCP element and lazy-loading it just makes LCP worse for nothing.
+ *    `eager` still asks the browser to schedule its bytes at low priority, just not to delay starting
+ *    the fetch.
  */
 /* written out rather than built with a template string: tailwind generates classes by scanning the
    source text, so a composed `object-${fit}` would never be emitted */
@@ -30,7 +35,7 @@ const FIT_CLASS = {
     contain: 'absolute inset-0 w-full h-full object-contain'
 };
 
-const AdMedia = ({ ad, fit = 'cover' }: { ad: TAdMedia, fit?: 'cover' | 'contain' }) => {
+const AdMedia = ({ ad, fit = 'cover', eager = false }: { ad: TAdMedia, fit?: 'cover' | 'contain', eager?: boolean }) => {
     const className = FIT_CLASS[fit];
     if (ad.media_type === 'video') {
         return (
@@ -49,7 +54,8 @@ const AdMedia = ({ ad, fit = 'cover' }: { ad: TAdMedia, fit?: 'cover' | 'contain
             src={adSrc(ad.link)}
             alt="Advertisement"
             className={className}
-            loading="lazy"
+            loading={eager ? 'eager' : 'lazy'}
+            fetchPriority={eager ? 'low' : undefined}
             decoding="async"
         />
     );
