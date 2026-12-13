@@ -118,6 +118,7 @@ export type TSimilarDoctor = {
 }
 export type TDoctorDetail = TWeeklyConsultingTiming & {
     id: number,
+    profile_last_update_time: string | null,
     doctor_id: number,
     clinic: string,
     clinic_id: number,
@@ -139,7 +140,11 @@ export type TDoctorDetail = TWeeklyConsultingTiming & {
     qualification_disp: string,
     specialization: null | string,
     clinic_name: string,
+    /* the number every call action should use: the service location's own display number when it
+       has one, otherwise the clinic's. Already resolved by the api, so nothing here re-decides it */
     clinic_mobile: string,
+    //every number the service location wants shown; clinic_mobile is the first of them
+    display_contact_numbers?: string[],
     clinic_city: string,
     clinic_location: string,
     clinic_locality: string,

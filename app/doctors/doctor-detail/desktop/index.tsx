@@ -226,6 +226,31 @@ const DoctorDetailDesktop = ({ data, availableData, searchParams, cookies }: {
                                 <span className="fs-13 font-semibold text-primary whitespace-nowrap">Directions</span>
                                 <BiChevronRight className="text-xl text-gray-400 shrink-0" />
                             </a>
+                            {/* the first of these numbers is the one on the call button above, so
+                                only the rest are listed here */}
+                            {(data.display_contact_numbers || []).length > 1 && (
+                                <div className="flex items-center gap-3 px-4 py-3">
+                                    <span className="h-9 w-9 rounded-full bg-green-50 text-green-600 flex items-center justify-center shrink-0 text-lg">
+                                        <BiPhone />
+                                    </span>
+                                    <span className="flex flex-col min-w-0 flex-1 leading-snug">
+                                        <span className="fs-12 font-medium text-muted uppercase tracking-wide">Alternate Contact</span>
+                                        <span className="fs-14 font-medium text-gray-900 flex flex-wrap gap-x-3">
+                                            {(data.display_contact_numbers || []).slice(1).map((contact_number) => (
+                                                <TrackedLink
+                                                    key={contact_number}
+                                                    href={`tel:${contact_number}`}
+                                                    ev_nm="call_click"
+                                                    section_name="contact_alternate"
+                                                    className="text-primary font-semibold"
+                                                >
+                                                    {showMaskedMobile(contact_number)}
+                                                </TrackedLink>
+                                            ))}
+                                        </span>
+                                    </span>
+                                </div>
+                            )}
                         </div>
 
                         {data.active == 0 && (

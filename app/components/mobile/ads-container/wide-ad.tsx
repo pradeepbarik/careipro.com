@@ -14,9 +14,14 @@ type WideAdProps = {
     // the top of the page: the slot is then final in the html and never shifts the layout. An empty
     // array renders nothing at all, with no fetch from the browser.
     initialAds?: TAd[];
+    // Set when this slot sits above the fold with nothing else there yet to compete with (e.g. right
+    // under the header on a list page). Skips `loading="lazy"` so the browser starts fetching the
+    // image immediately instead of waiting to confirm it's near the viewport - lazy-loading an
+    // above-the-fold image only delays LCP, it never protects anything from it.
+    eager?: boolean;
 };
 
-const WideAd = ({ page_type, category_ids, city, limit = 1, showPlaceholder = false, ad_selection = 'random', initialAds }: WideAdProps) => {
+const WideAd = ({ page_type, category_ids, city, limit = 1, showPlaceholder = false, ad_selection = 'random', initialAds, eager = false }: WideAdProps) => {
     const { ads, loading, error, containerRef, handleAdClick } = useAds({
         page_type,
         category_ids,
@@ -49,7 +54,7 @@ const WideAd = ({ page_type, category_ids, city, limit = 1, showPlaceholder = fa
                     className="relative w-full bg-gray-100 rounded-lg overflow-hidden cursor-pointer hover:opacity-90 transition-opacity"
                     style={{ aspectRatio: '2/1' }}
                 >
-                    <AdMedia ad={ads[0]} fit="contain" />
+                    <AdMedia ad={ads[0]} fit="contain" eager={eager} />
                 </div>
             )}
         </div>

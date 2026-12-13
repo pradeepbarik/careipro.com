@@ -135,7 +135,14 @@ export type TclinicDetail = {
         established_year: number | null,
         crm_contact_number: string | null,
         crm_name: string | null,
-        patient_support_contact_no: string | null
+        patient_support_contact_no: string | null,
+        /* numbers the clinic shows in place of its own. The first is already resolved into mobile by
+           the api, so the call actions need nothing here; the rest are listed beside it. Absent from
+           cache files written before this was added. */
+        display_contact_numbers?: string[],
+        /* when a staff member last went over this clinic's details in the branch dashboard. Null for
+           a record untouched since, and absent from cache files written before this was added */
+        last_update_time?: string | null
     },
     /* added by the clinic from the branch admin. source is derived there from the url,
        but rows saved before that was added will not have it */

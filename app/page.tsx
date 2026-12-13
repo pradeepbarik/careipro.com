@@ -1,3 +1,4 @@
+// ayyappa swamy saranam
 import type { Metadata } from "next";
 import Link from "next/link";
 import SwiperBanner from "./components/mobile/ui/swiper-banner";

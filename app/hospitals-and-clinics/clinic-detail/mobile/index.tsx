@@ -10,7 +10,8 @@ import { facilityIcon } from "@/lib/constants/facilities";
 import {formatDoctorName, capitalizeEachWordFirstLetter} from "@/lib/helper/format-text";
 import PriceFormat from "@/app/components/mobile/ui/price-format";
 import { IconType } from "react-icons";
-import {BiPhone, BiMap, BiCheckShield, BiChevronRight, BiSupport, BiErrorCircle} from "react-icons/bi";
+import {BiPhone, BiMap, BiCheckShield, BiChevronRight, BiSupport, BiErrorCircle, BiTimeFive} from "react-icons/bi";
+import moment, { daysSince } from "@/lib/helper/date-time";
 import SendEnquiry from "./send-enquiry";
 import PublicListingBadge from "./public-listing-badge";
 import ShareButton from "@/app/components/client-components/share-button";
@@ -185,6 +186,36 @@ export const ListingTypeBadge = ({ partnerType }: { partnerType: string | null }
     /* non partners explain themselves in a sheet opened from the badge, rather than
        spending a card on it in the page */
     return <PublicListingBadge />
+}
+/* the same thing the doctor page says under its about section, worded for a clinic: when the
+   details were last gone over, and the caution once that was long enough ago to doubt. Written
+   as its own component because both layouts show it. Nothing is rendered for a record that was
+   never updated, rather than claiming a date the clinic never gave. */
+const DETAILS_STALE_AFTER_DAYS = 15;
+export const DetailsUpdatedNote = ({ last_update_time }: { last_update_time?: string | null }) => {
+    if (!last_update_time) {
+        return <></>
+    }
+    const updatedDays = daysSince(last_update_time);
+    const isStale = updatedDays !== null && updatedDays > DETAILS_STALE_AFTER_DAYS;
+    const updatedAgo = isStale ? `${DETAILS_STALE_AFTER_DAYS}+ days back`
+        : updatedDays === null || updatedDays <= 0 ? 'today'
+            : updatedDays === 1 ? '1 day back'
+                : `${updatedDays} days back`;
+    return (
+        <div className="fs-13">
+            <div className="flex items-center gap-1.5 text-muted">
+                <BiTimeFive className="text-base color-primary shrink-0" />
+                Details updated on {moment(last_update_time).format("D MMM YYYY")} ({capitalizeEachWordFirstLetter(updatedAgo)})
+            </div>
+            {isStale &&
+                <div className="flex items-start gap-1.5 fs-12 text-amber-700 mt-1.5">
+                    <BiErrorCircle className="text-sm shrink-0 mt-0.5" />
+                    <span>Timings and contact details may have changed since then. Please confirm with the clinic or our support team before you visit.</span>
+                </div>
+            }
+        </div>
+    )
 }
 /* Only a partner gets a note in the page. It carries a promise, so it also carries the
    way to hold careipro to it. */

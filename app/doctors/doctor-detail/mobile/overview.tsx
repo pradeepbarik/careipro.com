@@ -2,7 +2,7 @@ import { SectionHeading, SectionSubHeading } from "@/app/components/mobile/ui"
 import TrackedLink from "@/app/components/client-components/tracked-link";
 import { TDoctorDetail, TDoctorvailableData } from '@/lib/types/doctor';
 import { BiChevronRight, BiSolidStar, BiTimeFive, BiUser, BiEdit, BiErrorCircle } from "react-icons/bi";
-import moment, { get_current_datetime } from "@/lib/helper/date-time";
+import moment, { get_current_datetime, daysSince } from "@/lib/helper/date-time";
 import { doctorSpecialityIcon, getMarketingBanner, mediaUrl } from "@/lib/image";
 import dynamic from "next/dynamic";
 import Link from "next/link";
@@ -10,12 +10,16 @@ import { support_no } from "@/constants/site-config";
 import { hirePersonalAssistantPageUrl, doctorCategoryLinks } from "@/lib/helper/link";
 import TrackedNavLink from "@/app/components/client-components/tracked-nav-link";
 import SendEnquiry from "@/app/hospitals-and-clinics/clinic-detail/mobile/send-enquiry";
+import { capitalizeEachWordFirstLetter } from "@/lib/helper/format-text";
 const WeeklyConsultingTiming = dynamic(() => import("@/app/components/mobile/doctors/doctor-detail/weekly-consulting-timing"));
 const NextConsultTime = dynamic(() => import('@/app/components/mobile/doctors/doctor-detail/next-consult-time'));
 const SimilarBusieness = dynamic(() => import("./similar-doctors"));
 const PrimeMembershipCard = dynamic(() => import('@/app/components/mobile/prime-membership'));
 const PatientAssistantBanner = dynamic(() => import('@/app/components/mobile/doctors/doctor-detail/patient-assistant-banner'));
 type TTimings = TDoctorDetail['settings']['display_consulting_timing'];
+/* how old a profile may be before the page stops quoting its exact age and cautions the visitor
+   to confirm with the clinic instead. The label is built from this, so the two cannot drift. */
+const PROFILE_STALE_AFTER_DAYS = 15;
 
 /**
  * One block of timings, a day or a session on the left and the hours on the right. Both the
@@ -59,6 +63,14 @@ const TimingCard = ({ title, timings, accent }: { title: string, timings: TTimin
 const OverView = ({ data, availableData, hideFeedbackActions = false }: { data: TDoctorDetail, availableData: TDoctorvailableData, hideFeedbackActions?: boolean }) => {
     let showNextConsultDate = (data.doctor_availability && data.doctor_availability.date && moment(get_current_datetime()).diff(moment(data.doctor_availability.date), 'days') < 0) ? true : false;
     let pageUrl = data.seo_dt.seo_url;
+    /* past the cutoff the exact age stops being the useful part and starts reading as a warning, so
+       every older profile collapses to the same "15+ days back" and carries the note instead */
+    const profileUpdatedDays = daysSince(data.profile_last_update_time);
+    const profileIsStale = profileUpdatedDays !== null && profileUpdatedDays > PROFILE_STALE_AFTER_DAYS;
+    const profileUpdatedAgo = profileIsStale ? `${PROFILE_STALE_AFTER_DAYS}+ days back`
+        : profileUpdatedDays === null || profileUpdatedDays <= 0 ? 'today'
+            : profileUpdatedDays === 1 ? '1 day back'
+                : `${profileUpdatedDays} days back`;
     return (
         <>
             {(data.settings.display_consulting_timing || data.settings.display_booking_timing) ? <>
@@ -241,6 +253,22 @@ const OverView = ({ data, availableData, hideFeedbackActions = false }: { data: 
                     <SectionHeading heading={`About ${data.doctor_name}`} />
                     <div dangerouslySetInnerHTML={{ __html: data.description }} className="px-2 py-2 bg-white shadow-sm mb-2" ></div>
                 </> : <></>
+            }
+            {/* sits with the two buttons below it: how current the profile is, and the way to tell us
+                it is not, belong to the same thought */}
+            {data.profile_last_update_time &&
+                <div className="px-2 py-2 bg-white shadow-sm mb-2 fs-13">
+                    <div className="flex items-center gap-1.5 text-muted">
+                        <BiTimeFive className="text-base color-primary shrink-0" />
+                        Profile updated on {moment(data.profile_last_update_time).format("D MMM YYYY")} ({capitalizeEachWordFirstLetter(profileUpdatedAgo)})
+                    </div>
+                    {profileIsStale &&
+                        <div className="flex items-start gap-1.5 fs-12 text-amber-700 mt-1.5">
+                            <BiErrorCircle className="text-sm shrink-0 mt-0.5" />
+                            <span>Consulting timings may have changed since then. Please confirm with the clinic or our support team before you visit.</span>
+                        </div>
+                    }
+                </div>
             }
             {!hideFeedbackActions && <div className="flex gap-2 px-2 mb-2">
                 <SendEnquiry
